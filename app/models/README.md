@@ -1,2 +1,3 @@
-Taruh model di sini: player.glb, enemy_heli.glb, tank.glb, turret.glb, boss.glb
-Skala 1 unit = 1 meter, Y ke atas, hidung ke +Z. Nama objek bergerak: rotor_main, rotor_tail, turret.
+Model: player, fighter, debris, asteroid, station_start, station_end (.glb)
+Skala 1 unit = 1 meter, Y ke atas, hidung ke +Z.
+asteroid.glb: 3-5 mesh variasi, radius sekitar 1 m, di-reset transform-nya.

@@ -1,6 +1,6 @@
 const T=THREE, R=new T.WebGLRenderer({antialias:true}), S=new T.Scene(), C=new T.PerspectiveCamera(50,1,1,300);
 document.body.append(R.domElement); R.shadowMap.enabled=true;
-S.background=new T.Color(0x8ab6d6); S.fog=new T.Fog(0x8ab6d6,70,140);
+S.background=new T.Color(0x05030f);
 C.position.set(0,34,-24); C.lookAt(0,0,6);
 S.add(new T.HemisphereLight(0xffffff,0x445533,.8));
 const sun=new T.DirectionalLight(0xffffff,.8); sun.position.set(20,40,-10); sun.castShadow=true;
@@ -10,23 +10,38 @@ const mat=c=>new T.MeshLambertMaterial({color:c});
 function box(p,w,h,d,c,x=0,y=0,z=0){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
 function heli(c){const g=new T.Group();box(g,1.4,1,2.6,c);box(g,1,.7,.8,0x223344,0,.1,1.5);box(g,.35,.35,2.4,c,0,.1,-2.3);box(g,3,.15,.7,c,0,-.1,0);
   const r=new T.Group();r.name='rotor_main';box(r,5.5,.06,.25,0x222222);box(r,.25,.06,5.5,0x222222);r.position.y=.75;g.add(r);return g}
-function tank(){const g=new T.Group();box(g,2.2,.8,2.8,0x5d6b3a);const t=new T.Group();t.name='turret';box(t,1.2,.6,1.2,0x46512b);box(t,.25,.25,1.8,0x222222,0,0,1.3);t.position.y=.7;g.add(t);return g}
-function turret(){const g=new T.Group();box(g,2,1,2,0x777777);const t=tank().getObjectByName('turret');t.position.y=1;g.add(t);return g}
-function boss(){const g=heli(0x8a2f2f);g.scale.setScalar(2.6);return g}
-const make={player:()=>heli(0x3f7f4a),tank,turret,enemy_heli:()=>heli(0x99682f),boss}, custom={};
-for(const n in make){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.traverse(o=>o.castShadow=true);if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}})}
+function fighter(){const g=new T.Group();box(g,.8,.5,2.4,0xaa3344);box(g,3.4,.15,.8,0x66222e,0,0,-.5);return g}
+function ship(){const g=new T.Group();box(g,1,.6,3,0xc8ced8);box(g,4,.15,1.1,0x3f6fb0,0,0,-.7);box(g,.6,.3,.9,0x66ddff,0,.45,.5);return g}
+function station(c){const g=new T.Group();const r=new T.Mesh(new T.TorusGeometry(6,1,8,24),mat(c));r.rotation.x=Math.PI/2;g.add(r);box(g,12,.5,1,c);box(g,1,.5,12,c);box(g,3,1.5,3,0x333844);return g}
+const rock=()=>new T.Mesh(new T.IcosahedronGeometry(1,0),mat(0x7a6a5c));
+const debris=()=>{const g=new T.Group();box(g,1.6,.3,.8,0x777f8c);box(g,.3,1,.3,0x555555,.5,0,.3);return g};
+const make={player:ship,fighter,debris,station_start:()=>station(0x6b5a55),station_end:()=>station(0x3d4450)}, custom={};
+let rocks=[];
+function makeBelt(){rocks.forEach(r=>S.remove(r));rocks=[];
+  let v=[];if(custom.asteroid){custom.asteroid.updateMatrixWorld(true);custom.asteroid.traverse(o=>o.isMesh&&v.push([o.geometry.clone().applyQuaternion(o.quaternion),o.material]))}
+  if(!v.length)v=[0x7a6a5c,0x5e534c,0x8d7b68].map(c=>[new T.IcosahedronGeometry(1,0),mat(c)]);
+  const o=new T.Object3D(),n=Math.ceil(360/v.length);
+  for(const [geo,m] of v){const im=new T.InstancedMesh(geo,m,n);im.frustumCulled=false;
+    for(let i=0;i<n;i++){o.position.set((Math.random()-.5)*64,2+Math.random()*4,(Math.random()-.5)*6);o.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);o.scale.setScalar(.5+Math.random()*1.1);o.updateMatrix();im.setMatrixAt(i,o.matrix)}
+    im.visible=false;S.add(im);rocks.push(im)}}
+for(const n of [...Object.keys(make),'asteroid']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}})}
 const build=n=>custom[n]?custom[n].clone():make[n]();
 
-// medan bergulir
-const ground=[];
-for(let i=0;i<8;i++){const g=new T.Group();const f=new T.Mesh(new T.PlaneGeometry(120,25),mat(i%4<3?0x5f8f4e:0x2f6f9f));f.rotation.x=-Math.PI/2;f.receiveShadow=true;g.add(f);
-  if(i%4<3)for(let k=0;k<14;k++){const x=(Math.random()-.5)*70,z=(Math.random()-.5)*22;box(g,.4,1,.4,0x6b4a2b,x,.5,z);box(g,1.6,1.8,1.6,0x2f6b35,x,1.8,z)}
-  g.position.z=i*25-40;S.add(g);ground.push(g)}
+// latar luar angkasa
+function stars(n,size){const g=new T.BufferGeometry(),a=[];for(let i=0;i<n;i++)a.push((Math.random()-.5)*140,-8-Math.random()*20,Math.random()*200-60);g.setAttribute('position',new T.Float32BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:0xffffff,size,sizeAttenuation:false}));S.add(p);return p}
+const layers=[[stars(900,1),1.5],[stars(250,2.5),4]];
+function glow(color,size,x,z){const c=document.createElement('canvas');c.width=c.height=128;const k=c.getContext('2d'),r=k.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,color);r.addColorStop(1,'transparent');k.fillStyle=r;k.fillRect(0,0,128,128);
+  const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthWrite:false,blending:T.AdditiveBlending}));m.scale.set(size,size,1);m.position.set(x,-30,z);S.add(m)}
+glow('#5522aa',90,30,60);glow('#0a5577',70,-35,20);glow('#aa3366',40,-10,90);
+const planet=new T.Mesh(new T.SphereGeometry(16,32,24),mat(0x8a4b32));planet.position.set(24,-26,5);S.add(planet);
+const hole=new T.Group();hole.add(new T.Mesh(new T.SphereGeometry(5,24,16),new T.MeshBasicMaterial({color:0})));
+[[7,0xffaa44],[9,0xcc5522],[11,0x662266]].forEach(([r,c])=>{const m=new T.Mesh(new T.RingGeometry(r-1.4,r,48,1,0,5),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;hole.add(m)});
+hole.position.set(-28,-15,70);S.add(hole);
 
 let audio;function snd(f,d,type='square',v=.04){audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
   o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(30,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start();o.stop(t+d)}
 
-let P,E=[],B=[],FX=[],U=[],st='menu',score,lives,hp,power,rockets,time,cool,spawnT,inv,bossOn,best=+localStorage.best||0;
+let P,E=[],B=[],FX=[],U=[],st='menu',score,lives,hp,power,rockets,time,cool,spawnT,inv,belt,goal,home,best=+localStorage.best||0;
 const keys={},mouse={down:false,use:false,v:new T.Vector2()},ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-4);
 onkeydown=e=>{keys[e.code]=true;mouse.use=false;
   if(e.code==='Enter'&&st!=='play')start();
@@ -38,19 +53,18 @@ onmousedown=e=>{if(st!=='play'){if(st!=='pause')start();return}if(e.button===2)m
 onmouseup=()=>mouse.down=false;oncontextmenu=e=>e.preventDefault();
 const show=t=>{msg.textContent=t;msg.style.display=t?'grid':'none'};
 show('ANNIHILATOR\nKlik atau Enter untuk mulai\nGerak: mouse / WASD / panah\nTembak: klik kiri / J · Rudal: klik kanan / Spasi\nP: jeda · F11: layar penuh');
-function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));E=[];B=[];FX=[];U=[];if(P)S.remove(P);P=build('player');P.position.set(0,4,-4);S.add(P);
-  score=0;lives=3;hp=100;power=1;rockets=10;time=0;cool=0;spawnT=1;inv=2;bossOn=false;st='play';show('')}
+function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));if(goal)S.remove(goal);if(home)S.remove(home);goal=null;makeBelt();belt=null;home=build('station_start');home.position.set(0,0,-4);S.add(home);planet.position.z=5;hole.position.z=70;E=[];B=[];FX=[];U=[];if(P)S.remove(P);P=build('player');P.position.set(0,4,-4);S.add(P);
+  score=0;lives=3;hp=100;power=1;rockets=10;time=0;cool=0;spawnT=1;inv=2;st='play';show('')}
 function end(t){st='over';if(score>best)localStorage.best=best=score;show(`${t}\nSkor ${score} · Terbaik ${best}\nKlik atau Enter untuk ulang`)}
 
 function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);S.add(m);B.push({m,vel,foe,dmg,home,life:3})}
 function missile(){if(st!=='play'||rockets<1)return;rockets--;bullet(P.position,new T.Vector3(0,0,30),false,8,true);snd(300,.4,'sawtooth')}
 function boom(p,n=14){for(let i=0;i<n;i++){const m=box(S,.4,.4,.4,i%2?0xff8822:0xffdd44);m.position.copy(p);FX.push({m,life:.6,vel:new T.Vector3().randomDirection().multiplyScalar(12)})}snd(160,.35,'sawtooth',.08)}
-function spawn(n){const m=build(n),ground=n==='tank'||n==='turret';m.position.set((Math.random()-.5)*30,ground?.5:4,45);if(n!=='boss'&&!ground)m.rotation.y=Math.PI;S.add(m);
-  E.push({m,n,ground,hp:{tank:4,turret:6,enemy_heli:3,boss:150}[n],cool:1+Math.random(),t:0})}
+function spawn(n){const m=build(n),d=n==='debris';m.position.set((Math.random()-.5)*34,4,45);if(!d)m.rotation.y=Math.PI;else m.rotation.set(Math.random(),Math.random()*6,Math.random());S.add(m);
+  E.push({m,n,hp:d?2:3,cool:1+Math.random(),t:0})}
 function hurt(d){if(inv>0)return;hp-=d;snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;power=1;inv=2.5;if(!lives)end('GAME OVER')}}
-function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='boss'?5000:100;
-  if(e.n==='boss')return end('MISI SELESAI!');
-  if(Math.random()<.25){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
+function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:100;
+  if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
 
 function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   const p=P.position,old=p.x;
@@ -58,28 +72,36 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   else{p.x+=((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0))*22*dt;p.z+=((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0))*22*dt}
   p.x=T.MathUtils.clamp(p.x,-18,18);p.z=T.MathUtils.clamp(p.z,-10,22);P.rotation.z=(old-p.x)*.6;P.visible=inv<0||Math.floor(inv*12)%2===0;
   if((mouse.down||keys.KeyJ)&&cool<=0){cool=.13;for(let i=0;i<power;i++){const o=i-(power-1)/2;bullet(p.clone().add(new T.Vector3(o*.9,0,1.5)),new T.Vector3(o*3,0,50),false)}snd(700,.06,'square',.015)}
-  for(const g of ground){g.position.z-=8*dt;if(g.position.z<-55)g.position.z+=200}
-  if(!bossOn&&time>90){bossOn=true;spawn('boss')}
-  if(spawnT<=0&&!bossOn){spawnT=Math.max(.6,2-time/60);spawn(['tank','turret','enemy_heli'][Math.random()*3|0])}
-  for(const e of [...E]){const q=e.m.position;e.t+=dt;e.cool-=dt;
-    if(e.n==='boss'){q.z+=(16-q.z)*dt*.6;q.x=Math.sin(e.t*.7)*13;e.m.rotation.y=Math.PI}
-    else{q.z-=(e.ground?8:12)*dt;if(e.n==='tank')q.x+=Math.sin(e.t)*2*dt}
-    const d=p.clone().sub(q),tu=e.m.getObjectByName('turret');if(tu)tu.rotation.y=Math.atan2(d.x,d.z);
-    if(e.cool<=0&&q.z>p.z){e.cool=e.n==='boss'?.7:2;for(const a of e.n==='boss'?[-.3,0,.3]:[0])bullet(q,d.clone().normalize().applyAxisAngle(new T.Vector3(0,1,0),a).multiplyScalar(16),true,10)}
-    if(!e.ground&&d.length()<2.5){hurt(30);if(e.n!=='boss')kill(e)}
+  // 0-30 dt: debris, 30+: musuh, 70: sabuk asteroid
+  if(!belt&&time>70){belt={z:45,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
+  if(spawnT<=0&&!goal){const enemy=time>30&&Math.random()<Math.min(.75,(time-30)/40);spawnT=belt&&belt.hp>0?2.2:enemy?1.4:.5+time/100;spawn(enemy?'fighter':'debris')}
+  let speed=8;
+  if(belt&&belt.hp>0){speed=1.5;belt.z-=(belt.z>24?10:.8)*dt;p.z=Math.min(p.z,belt.z-4);
+    if(belt.z-4<-9){hurt(100);inv=2.5;belt.z=24}}
+  if(belt&&belt.hp<=0&&!goal){belt.done=(belt.done||0)+dt;if(belt.done>12){goal=build('station_end');goal.position.set(0,0,60);S.add(goal)}}
+  rocks.forEach(r=>{if(belt)r.position.z=belt.z});
+  if(goal){goal.position.z=Math.max(8,goal.position.z-8*dt);goal.rotation.y+=.2*dt;if(p.distanceTo(new T.Vector3(goal.position.x,4,goal.position.z))<5)end('LEVEL 1 SELESAI!')}
+  home.position.z-=speed*dt;planet.position.z-=speed*.08*dt;hole.position.z-=speed*.12*dt;hole.rotation.y+=dt;
+  for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-60)l.position.z=0}
+  for(const e of [...E]){const q=e.m.position,fly=e.n==='fighter';e.t+=dt;e.cool-=dt;
+    q.z-=(fly?11:speed*.7)*dt;if(fly)q.x+=Math.sin(e.t*2)*4*dt;else{e.m.rotation.x+=dt*.5;e.m.rotation.y+=dt*.3}
+    const d=p.clone().sub(q);
+    if(fly&&e.cool<=0&&q.z>p.z){e.cool=2;bullet(q,d.clone().setLength(16),true,10)}
+    if(d.length()<2.2){hurt(fly?30:12);kill(e);continue}
     if(q.z<-20){S.remove(e.m);E.splice(E.indexOf(e),1)}}
   for(const b of [...B]){b.life-=dt;const q=b.m.position;
-    if(b.home&&E.length){const t=E.reduce((a,c)=>q.distanceTo(c.m.position)<q.distanceTo(a.m.position)?c:a);b.vel.lerp(t.m.position.clone().sub(q).setLength(35),dt*5)}
+    if(b.home&&E.length&&!(belt&&belt.hp>0)){const t=E.reduce((a,c)=>q.distanceTo(c.m.position)<q.distanceTo(a.m.position)?c:a);b.vel.lerp(t.m.position.clone().sub(q).setLength(35),dt*5)}
     q.addScaledVector(b.vel,dt);let hit=false;
     if(b.foe){if(q.distanceTo(P.position)<1.4){hurt(b.dmg);hit=true}}
-    else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<(e.n==='boss'?5:1.8));if(e){hit=true;e.hp-=b.dmg;if(e.hp<=0)kill(e)}}
+    else if(belt&&belt.hp>0&&q.z>belt.z-3){hit=true;belt.hp-=b.dmg;snd(220,.05,'triangle',.02);if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-24;x<=24;x+=8)boom(new T.Vector3(x,4,belt.z),8)}
+      else rocks.forEach(r=>r.count=Math.ceil(r.instanceMatrix.count*(.35+.65*belt.hp/belt.max)))}
+    else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<1.8);if(e){hit=true;e.hp-=b.dmg;if(e.hp<=0)kill(e)}}
     if(hit||b.life<0){S.remove(b.m);B.splice(B.indexOf(b),1)}}
   for(const u of [...U]){u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<2.5;
     if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')power=Math.min(5,power+1);else rockets+=5;snd(1200,.2,'sine',.08)}
     if(got||u.m.position.z<-20){S.remove(u.m);U.splice(U.indexOf(u),1)}}
   for(const f of [...FX]){f.life-=dt;f.m.position.addScaledVector(f.vel,dt);if(f.life<0){S.remove(f.m);FX.splice(FX.indexOf(f),1)}}
-  const bs=E.find(e=>e.n==='boss');
-  hud.textContent=`Skor ${score}  ·  Nyawa ${lives}  ·  HP ${hp}  ·  Senjata ${power}  ·  Rudal ${rockets}${bs?`  ·  BOSS ${Math.max(0,bs.hp)}`:''}`}
+  hud.textContent=`Skor ${score}  ·  Nyawa ${lives}  ·  HP ${hp}  ·  Senjata ${power}  ·  Rudal ${rockets}${belt&&belt.hp>0?`\nSABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:''}`}
 let last=0;R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const o of [P,...E.map(e=>e.m)]){const r=o&&o.getObjectByName('rotor_main');if(r)r.rotation.y+=25*dt;const t=o&&o.getObjectByName('rotor_tail');if(t)t.rotation.x+=30*dt}
   if(st==='play')update(dt);R.render(S,C)});
