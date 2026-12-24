@@ -52,7 +52,7 @@ function upgrade(k){const w=W[gun];if(st!=='play'||score<COST||(k==='ur'&&gun===
 function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-24;x<=24;x+=8)boom(new T.Vector3(x,4,belt.z),8)}
   else rocks.forEach(r=>r.count=Math.ceil(r.instanceMatrix.count*(.35+.65*belt.hp/belt.max)))}
 function hitFoe(e,d){e.hp-=d;e.hit=time;if(e.hp<=0&&E.includes(e))kill(e)}
-function laser(off){const q=P.position.clone().add(new T.Vector3(aim.z*off,0,-aim.x*off)),v=aim.clone(),pts=[q.clone()];
+function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()];
   for(let i=0;i<70;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
     if(lens)pull(q,v,lens.m.position,.25,1),v.normalize();
     q.add(v);pts.push(q.clone());
@@ -60,10 +60,15 @@ function laser(off){const q=P.position.clone().add(new T.Vector3(aim.z*off,0,-ai
     if(belt&&belt.hp>0&&q.z>belt.z-3&&Math.abs(q.x)<32){hitBelt(dmgOf(W[2]));break}
     const e=E.find(e=>flat(q,e.m.position)<1.8);if(e){hitFoe(e,dmgOf(W[2]));break}}
   const m=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xff44ff}));S.add(m);beams.push({m,life:.15})}
+// titik laras [x samping, z depan] dalam meter, sesuai model player.glb
+const M1=[[0,2.09]],M2=[[-1.43,.78],[1.43,.78]],M4=[[-2.5,.17],[2.5,.17]];
+const MUZZLE=[M1,M2,[...M1,...M2],[...M2,...M4],[...M1,...M2,...M4]];
 function fire(){const w=W[gun],lines=gun===2?Math.min(2,power):power;w.cool=1/rateOf(w);
   if(gun===3){const m=new T.Mesh(new T.RingGeometry(.92,1,48),new T.MeshBasicMaterial({color:0x66ff99,side:T.DoubleSide,transparent:true}));m.rotation.x=-Math.PI/2;m.position.copy(P.position);S.add(m);waves.push({m,r:1,dmg:dmgOf(w)*2,max:17,speed:28,seen:new Set()});snd(250,.2,'sine',.05);return}
-  for(let i=0;i<lines;i++){const o=i-(lines-1)/2;if(gun===2){laser(o*1.2);continue}
-    const side=new T.Vector3(aim.z,0,-aim.x);bullet(P.position.clone().addScaledVector(aim,1.8).addScaledVector(side,o*.9),aim.clone().multiplyScalar(gun?36:50).addScaledVector(side,o*3),false,dmgOf(w));
+  const side=new T.Vector3(aim.z,0,-aim.x);
+  for(const [x,z] of MUZZLE[lines-1]){const from=P.position.clone().addScaledVector(aim,z).addScaledVector(side,x);
+    if(gun===2){laser(from);continue}
+    bullet(from,aim.clone().multiplyScalar(gun?36:50),false,dmgOf(w));
     if(gun===1){const b=B[B.length-1].m;b.material.color.set(0x44ddff);b.scale.setScalar(1.8)}}
   snd(gun===2?1500:gun?450:700,gun===2?.2:.06,'square',.015)}
 function guns(dt){const trig=mouse.down||keys.KeyJ;
