@@ -128,10 +128,18 @@ const vel=new T.Vector3();let yaw=0,roll=0;
 // landasan: pintu memakai animasi 'door_open' dan titik 'dock' dari .glb bila ada
 let cine=null,thrust=1;
 const ease=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};
+// api jet di bawah station: di Empty 'jet...' bila ada, kalau tidak di empat sudut
+function jets(o){o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),at=[];
+  o.traverse(c=>{if(c.name.startsWith('jet'))at.push(c.getWorldPosition(new T.Vector3()))});
+  if(!at.length)for(const x of [b.min.x,b.max.x])for(const z of [b.min.z,b.max.z])at.push(new T.Vector3(x*.95,b.min.y,z*.85));
+  const g=new T.ConeGeometry(1,1,16,1,true);g.rotateX(Math.PI);g.translate(0,-.5,0);
+  o.userData.jets=[];
+  for(const p of at)for(const [c,r,len,op] of [[0x33aaff,1.6,10,.75],[0xffffff,.8,6,.9]]){const m=new T.Mesh(g,new T.MeshBasicMaterial({color:c,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));
+    m.position.copy(p);m.scale.set(r,len,r);m.userData.len=len;m.rotation.z=Math.sign(p.x)*.45;o.add(m);o.userData.jets.push(m)}}
 function makeStation(n){const o=build(n),clip=custom[n]&&T.AnimationClip.findByName(custom[n].animations||[],'door_open');
   if(clip){const m=new T.AnimationMixer(o);m.clipAction(clip).play();o.userData.door=k=>m.setTime(k*clip.duration*.999)}
   else{const l=o.getObjectByName('doorL'),r=o.getObjectByName('doorR');o.userData.door=k=>{if(l&&r){l.position.x=2.25+4.5*k;r.position.x=-l.position.x}}}
-  return o}
+  jets(o);return o}
 function dockPos(o){o.updateMatrixWorld(true);const d=o.getObjectByName('dock');return d?d.getWorldPosition(new T.Vector3()):o.position.clone().setY(-2.2)}
 function startCine(out,station){cine={out,station,t:0,dock:dockPos(station),from:P.position.clone(),yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),roll};st='cine';mouse.down=false;vel.set(0,0,0)}
 // berangkat: buka, naik, tutup. Masuk: buka sambil mendekat, turun, tutup.
@@ -242,4 +250,4 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   hud.textContent=`Skor ${score}  ·  Nyawa ${lives}  ·  HP ${hp}  ·  Senjata ${power}  ·  Rudal ${rockets}${belt&&belt.hp>0?`\nSABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:''}\n${W.map((w,i)=>i===gun?`[${i+1} ${w.n}]`:i+1).join('  ')}\nPanas ${'▮'.repeat(Math.round(W[gun].heat/5)).padEnd(20,'▯')}${W[gun].hot?' OVERHEAT':''}\nUpgrade ${COST} poin: damage +${W[gun].ud*5}% (Z)${gun?` · kecepatan +${W[gun].ur*5}% (X)`:''}\nTarikan ${CFG.pull} · Black hole ${CFG.hole} · Neutron ${CFG.star}`}
 let last=0;R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const o of [P,...E.map(e=>e.m)]){const r=o&&o.getObjectByName('rotor_main');if(r)r.rotation.y+=25*dt;const t=o&&o.getObjectByName('rotor_tail');if(t)t.rotation.x+=30*dt}
-  if(st==='play')update(dt);else if(st==='cine')playCine(dt);bars();flames();R.render(S,C);window.beat&&beat()});
+  if(st==='play')update(dt);else if(st==='cine')playCine(dt);bars();flames();for(const o of [home,goal])for(const m of o?.userData.jets||[])m.scale.y=m.userData.len*(.85+Math.random()*.3);R.render(S,C);window.beat&&beat()});
