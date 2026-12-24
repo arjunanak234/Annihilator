@@ -24,7 +24,7 @@ function makeBelt(){rocks.forEach(r=>S.remove(r));rocks=[];
   for(const [geo,m] of v){const im=new T.InstancedMesh(geo,m,n);im.frustumCulled=false;
     for(let i=0;i<n;i++){o.position.set((Math.random()-.5)*64,2+Math.random()*4,(Math.random()-.5)*6);o.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);o.scale.setScalar(.5+Math.random()*1.1);o.updateMatrix();im.setMatrixAt(i,o.matrix)}
     im.visible=false;S.add(im);rocks.push(im)}}
-for(const n of [...Object.keys(make),'asteroid']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}})}
+for(const n of [...Object.keys(make),'asteroid']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.traverse(o=>{if(o.isMesh&&o.material.metalness===1&&!o.material.envMap){o.material.metalness=0;if(!o.material.name&&!o.material.map)o.material.color.set(0xc8ced8)}});if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}})}
 const build=n=>custom[n]?custom[n].clone():make[n]();
 
 // latar luar angkasa
