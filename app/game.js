@@ -184,11 +184,16 @@ function end(t){st='over';if(score>best)localStorage.best=best=score;show(`${t}\
 function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);S.add(m);B.push({m,vel,foe,dmg,home,life:3})}
 function missile(){if(st!=='play'||rockets<1)return;rockets--;bullet(P.position,aim.clone().multiplyScalar(30),false,8,true);snd(300,.4,'sawtooth')}
 function boom(p,n=14){for(let i=0;i<n;i++){const m=box(S,.4,.4,.4,i%2?0xff8822:0xffdd44);m.position.copy(p);FX.push({m,life:.6,vel:new T.Vector3().randomDirection().multiplyScalar(12)})}snd(160,.35,'sawtooth',.08)}
-function spawn(n){const m=build(n),d=n==='debris',r=Math.random(),pirate=!d&&r<.6,side=Math.random()<.5?-1:1;
+// api musuh: satu di belakang-tengah, geometri & material dipakai bersama supaya ringan
+const jetGeo=new T.ConeGeometry(1,1,8,1,true);jetGeo.translate(0,.5,0);jetGeo.rotateX(-Math.PI/2);
+const jetMat=new T.MeshBasicMaterial({color:0xff5522,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
+function addJet(m){const b=new T.Box3().setFromObject(m),j=new T.Mesh(jetGeo,jetMat);j.position.set(0,(b.min.y+b.max.y)/2,b.min.z);
+  const r=(b.max.x-b.min.x)*.065;j.userData.len=(b.max.z-b.min.z)*.38;j.scale.set(r,r,j.userData.len);m.add(j);return j}
+function spawn(n){const m=build(n),jet=n==='fighter'?addJet(m):null,d=n==='debris',r=Math.random(),pirate=!d&&r<.6,side=Math.random()<.5?-1:1;
   if(d)m.position.set((Math.random()-.5)*220,4,170);else if(!pirate)m.position.set((Math.random()-.5)*200,4,170);
   else if(r<.3)m.position.set((Math.random()-.5)*200,4,-80);else m.position.set(150*side,4,Math.random()*120-30);
   if(d) m.rotation.set(Math.random(),Math.random()*6,Math.random());S.add(m);
-  E.push({m,n,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
+  E.push({jet,m,n,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
 function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;W.forEach(w=>w.p=1);inv=2.5;if(!lives)end('GAME OVER')}}
 function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:100;
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
@@ -237,7 +242,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(goal){goal.position.z=Math.max(8,goal.position.z-8*dt);if(goal.position.z<=8&&flat(p,dockPos(goal))<9){[...E,...B,...U].forEach(o=>S.remove(o.m));E=[];B=[];U=[];hole.visible=star.visible=false;if(lens){S.remove(lens.m);lens=null}startCine(false,goal)}}
   home.position.z-=speed*dt;planet.position.z-=speed*.08*dt;hole.position.z-=speed*.12*dt;hole.rotation.y+=dt;
   for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-200)l.position.z=0}
-  for(const e of [...E]){const q=e.m.position,fly=e.n==='fighter';e.t+=dt;e.cool-=dt;
+  for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n==='fighter';e.t+=dt;e.cool-=dt;
     if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:30,go=far>keep?(e.pirate?17:12):far<keep-5?-8:0;
       q.addScaledVector(to,go*dt);q.x+=to.z*e.side*6*dt;q.z-=to.x*e.side*6*dt;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt;e.m.rotation.x+=dt*.5;e.m.rotation.y+=dt*.3}
     const d=p.clone().sub(q);

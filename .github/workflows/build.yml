@@ -2,6 +2,7 @@ name: Build Windows installer
 on:
   push:
     branches: [main]
+    paths-ignore: ['app/models/**']  # upload model tidak otomatis build; pakai tombol Run workflow
   workflow_dispatch:
 permissions:
   contents: write
