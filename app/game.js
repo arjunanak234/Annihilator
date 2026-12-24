@@ -98,9 +98,10 @@ function schedule(){queue=[];for(const k in WAVE){const {n,c}=WAVE[k],area=c.sli
     const a=c[i],b=c[i+1],f=area[i]?u/area[i]:0,x=a===b?f:(Math.sqrt(a*a+(b*b-a*a)*f)-a)/(b-a);queue.push({k,t:(i+x)*10})}}
   queue.sort((a,b)=>a.t-b.t)}
 function ring(p,c){const m=new T.Mesh(new T.RingGeometry(.92,1,48),new T.MeshBasicMaterial({color:c,side:T.DoubleSide,transparent:true}));m.rotation.x=-Math.PI/2;m.position.copy(p);S.add(m);return m}
-function item(k){if(st!=='play'||score<ITEM[k])return;
-  if(k==='grb'){score-=ITEM[k];waves.push({m:ring(P.position,0xffffff),r:1,dmg:60,max:45,speed:40,seen:new Set()});snd(80,1,'sawtooth',.15);return}
-  ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());if(!h||lens)return;score-=ITEM[k];
+// survival memakai stok dari market; campaign level 1 masih beli langsung
+function item(k){const stock=mode==='survival';if(st!=='play'||(stock?!bag[k]:score<ITEM[k]))return;const pay=()=>stock?bag[k]--:pay();
+  if(k==='grb'){pay();waves.push({m:ring(P.position,0xffffff),r:1,dmg:60,max:45,speed:40,seen:new Set()});snd(80,1,'sawtooth',.15);return}
+  ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());if(!h||lens)return;pay();
   const m=new T.Mesh(new T.SphereGeometry(1.2,20,12),new T.MeshBasicMaterial({color:0}));m.add(ring(new T.Vector3(),0xaa66ff));m.children[0].scale.setScalar(1.8);S.add(m);m.position.copy(h);lens={m,life:6};snd(60,.8,'sine',.15)}
 function pull(q,v,c,k,dt){const d=flat(q,c);if(d<12&&d>.01){v.x+=(c.x-q.x)*k*(1-d/12)*dt/d;v.z+=(c.z-q.z)*k*(1-d/12)*dt/d}}
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;pointer-events:none';document.body.append(ov);
@@ -126,7 +127,7 @@ function flames(){exhaust.visible=!!P&&P.visible&&st!=='menu';if(!exhaust.visibl
 const vel=new T.Vector3();let yaw=0,roll=0;
 
 // landasan: pintu memakai animasi 'door_open' dan titik 'dock' dari .glb bila ada
-let cine=null,thrust=1;
+let cine=null,thrust=1,mode='campaign',nextShop=0,bag={lens:0,grb:0,nma:0,armor:0};
 const ease=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};
 // api jet di bawah station: di Empty 'jet...' bila ada, kalau tidak di empat sudut
 function jets(o){o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),at=[];
@@ -182,7 +183,7 @@ function spawn(n){const m=build(n),d=n==='debris',r=Math.random(),pirate=!d&&r<.
   else if(r<.3)m.position.set((Math.random()-.5)*200,4,-80);else m.position.set(150*side,4,Math.random()*120-30);
   if(d) m.rotation.set(Math.random(),Math.random()*6,Math.random());S.add(m);
   E.push({m,n,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
-function hurt(d){if(inv>0)return;hp-=d;snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;power=1;inv=2.5;if(!lives)end('GAME OVER')}}
+function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;power=1;inv=2.5;if(!lives)end('GAME OVER')}}
 function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:100;
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
 
@@ -202,11 +203,11 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(h&&(keys.ShiftLeft||keys.ShiftRight)){p.addScaledVector(aim,Math.min(30*dt,Math.max(0,flat(h,p)-2)));p.x=T.MathUtils.clamp(p.x,-105,105);p.z=T.MathUtils.clamp(p.z,-45,110);if(belt&&belt.hp>0)p.z=Math.min(p.z,belt.z+curve(p.x)-4)}P.visible=inv<0||Math.floor(inv*12)%2===0;
   guns(dt);
   // 0-30 dt: debris, 30+: musuh, 70: sabuk asteroid
-  if(!belt&&time>70){belt={z:175,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
+  if(mode==='campaign'&&!belt&&time>70){belt={z:175,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
   while(queue.length&&queue[0].t<=time)spawn(queue.shift().k);
   let speed=8;
   if(belt&&belt.hp>0){speed=1.5;belt.z-=(belt.z>90?30:.8)*dt;const front=belt.z+curve(p.x)-4;p.z=Math.min(p.z,front);
-    if(front<-40){hurt(100);inv=2.5;belt.z=90}}
+    if(front<-40){hurt(100);inv=Math.max(inv,2.5);belt.z=90}}
   if(belt&&belt.hp<=0&&!goal){belt.done=(belt.done||0)+dt;if(belt.done>12&&!queue.length&&time>92){goal=makeStation('station_end');goal.position.set(0,0,170);goal.rotation.y=Math.PI;S.add(goal)}}
   rocks.forEach(r=>{if(belt)r.position.z=belt.z});
   const fight=belt&&belt.hp>0;
@@ -225,7 +226,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   hole.scale.setScalar(CFG.hole);star.scale.setScalar(CFG.star);
   const range=CFG.hole*6;
   if(hole.visible){const d=flat(p,hole.position);if(d<range&&d>.01){const f=CFG.pull*(1-d/range)*dt/d;p.x+=(hole.position.x-p.x)*f;p.z+=(hole.position.z-p.z)*f}
-    if(d<CFG.hole){inv=0;hp=0;hurt(0);p.set(0,4,-8)}}
+    if(d<CFG.hole){inv=0;hp=0;hurt(0,true);p.set(0,4,-8)}}
   if(star.visible){const d=flat(p,star.position),min=CFG.star+1;if(d<min){hurt(15);p.x=star.position.x+(p.x-star.position.x)*min/(d||1);p.z=star.position.z+(p.z-star.position.z)*min/(d||1)}}
   if(goal){goal.position.z=Math.max(8,goal.position.z-8*dt);if(goal.position.z<=8&&flat(p,dockPos(goal))<9){[...E,...B,...U].forEach(o=>S.remove(o.m));E=[];B=[];U=[];hole.visible=star.visible=false;if(lens){S.remove(lens.m);lens=null}startCine(false,goal)}}
   home.position.z-=speed*dt;planet.position.z-=speed*.08*dt;hole.position.z-=speed*.12*dt;hole.rotation.y+=dt;
@@ -251,7 +252,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')power=Math.min(5,power+1);else rockets+=5;snd(1200,.2,'sine',.08)}
     if(got||u.m.position.z<-90){S.remove(u.m);U.splice(U.indexOf(u),1)}}
   for(const f of [...FX]){f.life-=dt;f.m.position.addScaledVector(f.vel,dt);if(f.life<0){S.remove(f.m);FX.splice(FX.indexOf(f),1)}}
-  hud.textContent=`Skor ${score}  ·  Nyawa ${lives}  ·  HP ${hp}  ·  Senjata ${power}  ·  Rudal ${rockets}${belt&&belt.hp>0?`\nSABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:''}\n${W.map((w,i)=>i===gun?`[${i+1} ${w.n}]`:i+1).join('  ')}\nPanas ${'▮'.repeat(Math.round(W[gun].heat/5)).padEnd(20,'▯')}${W[gun].hot?' OVERHEAT':''}\nUpgrade ${COST} poin: damage +${W[gun].ud*5}% (Z)${gun?` · kecepatan +${W[gun].ur*5}% (X)`:''}\nTarikan ${CFG.pull} · Black hole ${CFG.hole} · Neutron ${CFG.star}`}
+  hud.textContent=`POINT ${score}  ·  Nyawa ${lives}  ·  HP ${Math.ceil(hp)}  ·  Senjata ${power}  ·  Rudal ${rockets}  ·  BH ${bag.lens}  GRB ${bag.grb}${bag.nma?'  NMA aktif':''}  Armor Lv${bag.armor}${belt&&belt.hp>0?`\nSABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:''}\n${W.map((w,i)=>i===gun?`[${i+1} ${w.n}]`:i+1).join('  ')}\nPanas ${'▮'.repeat(Math.round(W[gun].heat/5)).padEnd(20,'▯')}${W[gun].hot?' OVERHEAT':''}\nUpgrade ${COST} poin: damage +${W[gun].ud*5}% (Z)${gun?` · kecepatan +${W[gun].ur*5}% (X)`:''}\nTarikan ${CFG.pull} · Black hole ${CFG.hole} · Neutron ${CFG.star}`}
 let last=0;R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const o of [P,...E.map(e=>e.m)]){const r=o&&o.getObjectByName('rotor_main');if(r)r.rotation.y+=25*dt;const t=o&&o.getObjectByName('rotor_tail');if(t)t.rotation.x+=30*dt}
   if(st==='play')update(dt);else if(st==='cine')playCine(dt);bars();flames();for(const o of [home,goal])for(const m of o?.userData.jets||[])m.scale.y=m.userData.len*(.85+Math.random()*.3);R.render(S,C);window.beat&&beat()});

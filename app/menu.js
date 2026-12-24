@@ -1,24 +1,40 @@
 // menu, keybind, simpan terenkripsi, continue
-const store=window.store||{mem:{},load(){return this.mem.d||null},save(s){this.mem.d=s}};
+const simpan=window.store||{mem:{},load(){return this.mem.d||null},save(s){this.mem.d=s}};
 const ACT={KeyW:'Maju',KeyS:'Mundur',KeyA:'Kiri',KeyD:'Kanan',ShiftLeft:'Booster',KeyJ:'Tembak',Space:'Rudal',KeyE:'Pocket black hole',KeyQ:'Gamma burst',KeyZ:'Upgrade damage',KeyX:'Upgrade kecepatan',KeyP:'Jeda',Digit1:'Senjata 1',Digit2:'Senjata 2',Digit3:'Senjata 3',Digit4:'Senjata 4'};
-let data={bind:{},vol:1,scores:[],save:null};try{data={...data,...JSON.parse(store.load()||'{}')}}catch{}
-const persist=()=>store.save(JSON.stringify(data)),key=a=>data.bind[a]||a;
+let data={bind:{},vol:1,scores:[],slots:[],bank:0};try{data={...data,...JSON.parse(simpan.load()||'{}')}}catch{}
+if(data.save)data.slots.push({id:1,ts:1,mode:'campaign',...data.save});delete data.save;
+let slot=0;
+const persist=()=>simpan.save(JSON.stringify(data)),key=a=>data.bind[a]||a;
 const tr=c=>Object.keys(ACT).find(a=>key(a)===c)||(ACT[c]?null:c);
 best=data.scores[0]?.s||0;
 let waiting=null,held={};
 function menu(title,items){msg.innerHTML='';msg.style.display='grid';const h=document.createElement('div');h.textContent=title;msg.append(h);
-  for(const [t,f] of items){const b=document.createElement('button');b.textContent=t;b.disabled=!f;b.onclick=f;msg.append(b)}}
-function main(){st='menu';waiting=null;menu('ANNIHILATOR',[['New Game',()=>start()],['Continue',data.save&&resume],['Options',options],['Keybind',binds],['High Scores',scores],['Exit',()=>close()]])}
+  for(const [t,f,img] of items){const b=document.createElement('button');if(img){const i=new Image();i.src=img;i.width=110;i.style.verticalAlign='middle';b.append(i)}b.append(t);b.disabled=!f;b.onclick=f;msg.append(b)}}
+const latest=()=>[...data.slots].sort((a,b)=>b.ts-a.ts);
+function main(){st='menu';waiting=null;const l=latest();menu('ANNIHILATOR',[...(l.length?[['Continue',()=>resume(l[0])]]:[]),['New Game',modes],['Load Game',loads],['Options',options],['Keybind',binds],['High Scores',scores],['Exit',()=>close()]])}
+function modes(){menu(`NEW GAME\nPOINT Accumulated: ${data.bank}`,[['Campaign',()=>start('campaign')],['Survival Endless',()=>start('survival')],['Kembali',main]])}
+function thumb(){const s=new T.Scene(),w=4.5,h=w*innerHeight/innerWidth,c=new T.OrthographicCamera(-w,w,h,-h,1,100);s.add(new T.HemisphereLight(0xffffff,0x555566,1.3),build('player'));c.position.set(0,20,-8);c.lookAt(0,0,0);R.render(s,c);return R.domElement.toDataURL()}
+function loads(){const img=thumb();menu('LOAD GAME'+(data.slots.length?'':'\nBelum ada'),[...latest().map(v=>[` ${v.mode==='survival'?'Survival':'Campaign'} · POINT ${v.score} · Black hole ×${v.bag?.lens||0} · GRB ×${v.bag?.grb||0} · NMA ×${v.bag?.nma||0} · Armor Lv${v.bag?.armor||0}`,()=>resume(v),img]),['Kembali',main]])}
+const SHOP=[['lens','Pocket Black Hole',5,()=>500],['grb','Gamma Ray Burst',5,()=>800],['nma','Nano Machine Armor',1,()=>1000],['armor','Armor Upgrade (-10% damage)',5,()=>1500*(bag.armor+1)]];
+function market(){st='market';mouse.down=false;for(const k in keys)keys[k]=false;checkpoint();
+  menu(`ABANDONED SPACE MARKET\nPOINT ${score} · Accumulated ${data.bank}`,[...SHOP.map(([k,n,max,price])=>{const p=price();return[`${n} ${bag[k]}/${max} · ${p}`,bag[k]<max&&score+data.bank>=p&&(()=>{const u=Math.min(score,p);score-=u;data.bank-=p-u;bag[k]++;market()})]}),['Berangkat',unpause]])}
 function options(){menu('OPTIONS',[[`Volume ${Math.round(data.vol*100)}%`,()=>{data.vol=data.vol>=1?0:data.vol+.25;persist();options()}],['Layar penuh (F11)',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()],['Kembali',main]])}
 function binds(){menu('KEYBIND (klik, lalu tekan tombol; Esc batal)',[...Object.keys(ACT).map(a=>[`${ACT[a]}: ${waiting===a?'...':key(a)}`,()=>{waiting=a;binds()}]),['Reset',()=>{data.bind={};persist();binds()}],['Kembali',main]])}
 function scores(){menu('HIGH SCORES\n'+(data.scores.map((x,i)=>`${i+1}. ${x.s}  (${x.d})`).join('\n')||'Belum ada'),[['Kembali',main]])}
-function checkpoint(){if(st!=='play'&&st!=='pause')return;data.save={score,lives,hp,power,rockets,time,belt:belt&&{z:belt.z,hp:belt.hp,max:belt.max},W:W.map(w=>[w.ud,w.ur])};persist()}
+function checkpoint(){if(!['play','pause','market'].includes(st))return;const v={id:slot,ts:Date.now(),mode,score,lives,hp,power,rockets,time,bag:{...bag},nextShop,belt:belt&&{z:belt.z,hp:belt.hp,max:belt.max},W:W.map(w=>[w.ud,w.ur])};
+  data.slots=[...data.slots.filter(x=>x.id!==slot),v];persist()}
 const newGame=start;
-start=()=>{data.save=null;persist();newGame()};
-function resume(){const v=data.save;newGame();({score,lives,hp,power,rockets,time,belt}=v);v.W.forEach(([ud,ur],i)=>Object.assign(W[i],{ud,ur}));
+start=(m=mode)=>{mode=m;slot=Date.now();bag={lens:0,grb:0,nma:0,armor:0};nextShop=0;newGame()};
+function resume(v){mode=v.mode;newGame();slot=v.id;({score,lives,hp,power,rockets,time,belt}=v);bag={lens:0,grb:0,nma:0,armor:0,...v.bag};nextShop=v.nextShop||0;v.W.forEach(([ud,ur],i)=>Object.assign(W[i],{ud,ur}));
   queue=queue.filter(q=>q.t>time);if(belt)rocks.forEach(r=>r.visible=belt.hp>0)}
-end=t=>{st='over';data.scores=[...data.scores,{s:score,d:new Date().toLocaleDateString('id-ID')}].sort((a,b)=>b.s-a.s).slice(0,10);best=data.scores[0].s;data.save=null;persist();
-  menu(`${t}\nSkor ${score} · Terbaik ${best}`,[['New Game',()=>start()],['Menu',main]])};
+end=t=>{st='over';const got=Math.floor(score/10);data.bank+=got;data.slots=data.slots.filter(x=>x.id!==slot);
+  data.scores=[...data.scores,{s:score,d:new Date().toLocaleDateString('id-ID')}].sort((a,b)=>b.s-a.s).slice(0,10);best=data.scores[0].s;persist();
+  menu(`${t}\nScore ${score} · Terbaik ${best}\nPOINT Accumulated +${got} (total ${data.bank})`,[['New Game',modes],['Menu',main]])};
+// survival: musuh terus datang, market di awal dan tiap 5 menit
+const step=update;
+update=dt=>{if(mode==='survival'){if(time>=nextShop){nextShop+=300;return market()}
+    if(queue.length<10){for(let i=0;i<30+time/10;i++)queue.push({k:Math.random()<.45?'fighter':'debris',t:time+Math.random()*30});queue.sort((a,b)=>a.t-b.t)}}
+  step(dt)};
 function pause(){st='pause';checkpoint();menu('JEDA',[['Lanjut',unpause],['Simpan & ke menu',main]])}
 function unpause(){st='play';show('')}
 const gameKey=onkeydown,gameUp=onkeyup;
