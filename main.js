@@ -14,7 +14,7 @@ process.on('uncaughtException', e => { log('ERROR main: ' + e.stack); reason = '
 app.whenReady().then(() => {
   log(`MULAI v${app.getVersion()}`);
   Menu.setApplicationMenu(null);
-  const w = new BrowserWindow({ width: 1280, height: 800, backgroundColor: '#000',
+  const w = new BrowserWindow({ width: 1280, height: 800, fullscreen: true, backgroundColor: '#000',
     webPreferences: { preload: __dirname + '/preload.js', sandbox: false, backgroundThrottling: false } });
   w.setTitle(`Annihilator v${app.getVersion()}`);
   w.on('page-title-updated', e => e.preventDefault());
