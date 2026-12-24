@@ -54,18 +54,18 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), aim=new T.Vector3(0,0,1);
 const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15}];
 let gun=0,waves=[],beams=[];const COST=200;
 const dmgOf=w=>w.d*(1+.05*w.ud), rateOf=w=>w.r*(1+.05*w.ur)*(w.hot?.5:1);
-function resetGuns(){[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,hot:false,cool:0,ud:0,ur:0,p:1}))}
+function resetGuns(){[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1}))}
 function upgrade(k){const w=W[gun];const price=COST*(w[k]+1);if(st!=='play'||score<price||(k==='ur'&&gun===0))return;score-=price;w[k]++;snd(900,.25,'sine',.08)}
 function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-108;x<=108;x+=12)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
   else rocks.forEach(r=>r.count=Math.ceil(r.instanceMatrix.count*(.35+.65*belt.hp/belt.max)))}
 function hitFoe(e,d){e.hp-=d;e.hit=time;if(e.hp<=0&&E.includes(e))kill(e)}
-function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()];
-  for(let i=0;i<70;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
+function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()],kena=new Set();
+  for(let i=0;i<200;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
     if(lens)pull(q,v,lens.m.position,.25,1),v.normalize();
     q.add(v);pts.push(q.clone());
     if(star.visible&&flat(q,star.position)<CFG.star){star.userData.hit=time;break}
     if(belt&&belt.hp>0&&q.z>belt.z+curve(q.x)-3&&Math.abs(q.x)<150){hitBelt(dmgOf(W[2]));break}
-    const e=E.find(e=>flat(q,e.m.position)<1.8);if(e){hitFoe(e,dmgOf(W[2]));break}}
+    for(const e of [...E])if(!kena.has(e)&&flat(q,e.m.position)<1.8){kena.add(e);hitFoe(e,dmgOf(W[2]))}}
   const m=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xff44ff}));S.add(m);beams.push({m,life:.15})}
 // titik laras [x samping, z depan] dalam meter, sesuai model player.glb
 const M1=[[0,2.09]],M2=[[-1.43,.78],[1.43,.78]],M4=[[-2.5,.17],[2.5,.17]];
@@ -78,10 +78,12 @@ function fire(){const w=W[gun],lines=gun===2?Math.min(2,w.p):w.p;w.cool=1/rateOf
     bullet(from,aim.clone().multiplyScalar(gun?36:50),false,dmgOf(w));
     if(gun===1){const b=B[B.length-1].m;b.material.color.set(0x44ddff);b.scale.setScalar(1.8)}}
   snd(gun===2?1500:gun?450:700,gun===2?.2:.06,'square',.015)}
+// panas: tiap tembakan menambah, turun konstan; 100 = terkunci 2 detik, lalu tembak 50% sampai turun ke 80
+const COOLING=8,HEAT=[1,3,10,2];
 function guns(dt){const trig=mouse.down||keys.KeyJ;
-  W.forEach((w,i)=>{w.cool-=dt;const on=trig&&i===gun;
-    w.heat=Math.max(0,Math.min(100,w.heat+dt*(on?(w.hot?-4:100/w.o):-25)));if(w.heat>=100)w.hot=true;if(w.heat<=80)w.hot=false});
-  if(trig&&W[gun].cool<=0)fire();
+  W.forEach(w=>{w.cool-=dt;if(w.lock>0){w.lock-=dt;return}w.heat=Math.max(0,w.heat-COOLING*dt);if(w.hot&&w.heat<=80)w.hot=false});
+  const w=W[gun];
+  if(trig&&w.cool<=0&&!(w.lock>0)){fire();if(!w.hot){w.heat+=HEAT[gun];if(w.heat>=100){w.heat=100;w.hot=true;w.lock=2;snd(120,.5,'sawtooth',.1)}}}
   for(const v of [...waves]){v.r+=v.speed*dt;v.m.scale.setScalar(v.r);v.m.material.opacity=1-v.r/(v.max+1);
     const at=d=>v.dmg*Math.max(.1,1-d/v.max);
     for(const e of [...E]){const d=flat(v.m.position,e.m.position);if(!v.seen.has(e)&&d<v.r){v.seen.add(e);hitFoe(e,at(d))}}
@@ -109,6 +111,8 @@ function bar(pos,f,w){const v=pos.clone().project(C),x=(v.x+1)/2*ov.width,y=(1-v
   k.fillStyle='#000a';k.fillRect(x-w/2,y,w,7);k.fillStyle=f>.5?'#3d6':f>.25?'#fc3':'#f43';k.fillRect(x-w/2+1,y+1,(w-2)*Math.max(0,f),5)}
 function bars(){if(ov.width!==innerWidth||ov.height!==innerHeight){ov.width=innerWidth;ov.height=innerHeight}ov.getContext('2d').clearRect(0,0,ov.width,ov.height);
   const seen=t=>t!==undefined&&time-t<3;
+  if(P&&P.visible!==undefined&&(st==='play'||st==='pause')){const v=P.position.clone().project(C),x=(v.x+1)/2*ov.width-18,y=(1-v.y)/2*ov.height-30,k=ov.getContext('2d'),h=W[gun].heat;
+    [[hp/100,hp>50?'#3d6':hp>25?'#fc3':'#f43'],[h/100,h<50?'#3d6':h<=80?'#f90':'#f33']].forEach(([f,c],i)=>{k.fillStyle='#000a';k.fillRect(x,y+i*6,36,5);k.fillStyle=c;k.fillRect(x+1,y+i*6+1,34*Math.max(0,f),3)})}
   for(const e of E)if(seen(e.hit))bar(e.m.position,e.hp/e.max,46);
   if(star.visible&&seen(star.userData.hit))bar(star.position,1,90);
   if(belt&&belt.hp>0&&seen(belt.hit))bar(new T.Vector3(0,6,belt.z),belt.hp/belt.max,320)}
@@ -252,7 +256,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(5,W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
     if(got||u.m.position.z<-90){S.remove(u.m);U.splice(U.indexOf(u),1)}}
   for(const f of [...FX]){f.life-=dt;f.m.position.addScaledVector(f.vel,dt);if(f.life<0){S.remove(f.m);FX.splice(FX.indexOf(f),1)}}
-  hud.textContent=`POINT ${score}  ·  Nyawa ${lives}  ·  HP ${Math.ceil(hp)}  ·  Senjata Lv${W[gun].p}  ·  Rudal ${rockets}  ·  BH ${bag.lens}  GRB ${bag.grb}${bag.nma?'  NMA aktif':''}  Armor Lv${bag.armor}${belt&&belt.hp>0?`\nSABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:''}\n${W.map((w,i)=>i===gun?`[${i+1} ${w.n}]`:i+1).join('  ')}\nPanas ${'▮'.repeat(Math.round(W[gun].heat/5)).padEnd(20,'▯')}${W[gun].hot?' OVERHEAT':''}\nUpgrade: damage +${W[gun].ud*5}% (Z, ${COST*(W[gun].ud+1)})${gun?` · kecepatan +${W[gun].ur*5}% (X, ${COST*(W[gun].ur+1)})`:''}\nTarikan ${CFG.pull} · Black hole ${CFG.hole} · Neutron ${CFG.star}`}
+}
 let last=0;R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const o of [P,...E.map(e=>e.m)]){const r=o&&o.getObjectByName('rotor_main');if(r)r.rotation.y+=25*dt;const t=o&&o.getObjectByName('rotor_tail');if(t)t.rotation.x+=30*dt}
   if(st==='play')update(dt);else if(st==='cine')playCine(dt);bars();flames();for(const o of [home,goal])for(const m of o?.userData.jets||[])m.scale.y=m.userData.len*(.85+Math.random()*.3);R.render(S,C);window.beat&&beat()});
