@@ -31,7 +31,7 @@ function makeBelt(){rocks.forEach(r=>S.remove(r));rocks=[];
   for(const [geo,m] of v){const im=new T.InstancedMesh(geo,m,n);im.frustumCulled=false;
     for(let i=0;i<n;i++){const x=left+Math.random()*(right-left);o.position.set(x,2+Math.random()*4,curve(x)+(Math.random()-.5)*(4+Math.random()*4));o.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);o.scale.setScalar(.5+Math.random()*1.1);o.updateMatrix();im.setMatrixAt(i,o.matrix)}
     im.visible=false;S.add(im);rocks.push(im)}}
-for(const n of [...Object.keys(make),'asteroid']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;g.scene.traverse(o=>{if(o.isMesh&&o.material.metalness===1&&!o.material.envMap){o.material.metalness=0;if(!o.material.name&&!o.material.map)o.material.color.set(0xc8ced8)}});if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}},e=>console.error('Model '+n+' gagal dimuat: '+e.message))}
+for(const n of [...Object.keys(make),'asteroid']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;if(n.startsWith('station'))g.scene.traverse(o=>{const m=o.material;if(o.isMesh&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness,.2);m.emissive.copy(m.color).multiplyScalar(.3).addScalar(.07);m.emissiveMap=m.map}});g.scene.traverse(o=>{if(o.isMesh&&o.material.metalness===1&&!o.material.envMap){o.material.metalness=0;if(!o.material.name&&!o.material.map)o.material.color.set(0xc8ced8)}});if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}},e=>console.error('Model '+n+' gagal dimuat: '+e.message))}
 const build=n=>custom[n]?custom[n].clone():make[n]();
 
 // latar luar angkasa
@@ -136,8 +136,8 @@ function jets(o){o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o)
   o.userData.jets=[];
   for(const p of at)for(const [c,r,len,op] of [[0x33aaff,1.6,10,.75],[0xffffff,.8,6,.9]]){const m=new T.Mesh(g,new T.MeshBasicMaterial({color:c,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));
     m.position.copy(p);m.scale.set(r,len,r);m.userData.len=len;m.rotation.z=Math.sign(p.x)*.45;o.add(m);o.userData.jets.push(m)}}
-function makeStation(n){const o=build(n),clip=custom[n]&&T.AnimationClip.findByName(custom[n].animations||[],'door_open');
-  if(clip){const m=new T.AnimationMixer(o);m.clipAction(clip).play();o.userData.door=k=>m.setTime(k*clip.duration*.999)}
+function makeStation(n){const o=build(n),all=custom[n]&&custom[n].animations||[],named=T.AnimationClip.findByName(all,'door_open'),clips=named?[named]:all;
+  if(clips.length){const m=new T.AnimationMixer(o);clips.forEach(c=>m.clipAction(c).play());const len=Math.max(...clips.map(c=>c.duration));o.userData.door=k=>m.setTime(k*len*.999)}
   else{const l=o.getObjectByName('doorL'),r=o.getObjectByName('doorR');o.userData.door=k=>{if(l&&r){l.position.x=2.25+4.5*k;r.position.x=-l.position.x}}}
   jets(o);return o}
 function dockPos(o){o.updateMatrixWorld(true);const d=o.getObjectByName('dock');return d?d.getWorldPosition(new T.Vector3()):o.position.clone().setY(-2.2)}
