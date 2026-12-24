@@ -114,9 +114,11 @@ function flame(x,z,r,len,color,booster){const g=new T.ConeGeometry(r,1,10,1,true
   add(color,1,.8);add(0xffffff,.5,.9)}
 for(const x of [.2,.59,.98])for(const s of [-1,1])flame(x*s,-2.11,.17,1.3,0x33aaff);
 for(const s of [-1,1])flame(1.6*s,-1.16,.3,3.2,0xff7722,true);
-function flames(){exhaust.visible=!!P&&P.visible&&st!=='menu';if(!exhaust.visible)return;exhaust.position.copy(P.position);exhaust.rotation.y=P.rotation.y;
+function flames(){exhaust.visible=!!P&&P.visible&&st!=='menu';if(!exhaust.visible)return;exhaust.position.copy(P.position);exhaust.quaternion.copy(P.quaternion);
   const boost=keys.ShiftLeft||keys.ShiftRight,move=keys.KeyW||keys.ArrowUp?1.4:keys.KeyS||keys.ArrowDown?.6:1;
   for(const m of exhaust.children){m.visible=!m.userData.booster||!!boost;m.scale.z=m.userData.len*move*(.85+Math.random()*.3)}}
+
+const vel=new T.Vector3();let yaw=0,roll=0;
 
 let audio;function snd(f,d,type='square',v=.04){audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
   o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(30,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start();o.stop(t+d)}
@@ -138,7 +140,7 @@ onmousedown=e=>{if(st!=='play'){if(st!=='pause')start();return}if(e.button===2)m
 onmouseup=()=>mouse.down=false;oncontextmenu=e=>e.preventDefault();
 const show=t=>{msg.textContent=t;msg.style.display=t?'grid':'none'};
 show('ANNIHILATOR\nKlik atau Enter untuk mulai\nGerak: WASD / panah · Booster: Shift · Bidik: mouse\nTembak: klik kiri / J · Rudal: klik kanan / Spasi\n1-4: ganti senjata · Z: upgrade damage · X: upgrade kecepatan\nE: pocket black hole (500) · Q: gamma ray burst (800)\nF1-F6: setel black hole & neutron star\nP: jeda · F11: layar penuh');
-function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));if(goal)S.remove(goal);if(home)S.remove(home);goal=null;makeBelt();belt=null;home=build('station_start');home.position.set(0,0,-4);S.add(home);planet.position.z=5;hole.visible=star.visible=false;aim.set(0,0,1);E=[];B=[];FX=[];U=[];if(P)S.remove(P);P=build('player');P.position.set(0,4,-4);S.add(P);
+function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));if(goal)S.remove(goal);if(home)S.remove(home);goal=null;makeBelt();belt=null;home=build('station_start');home.position.set(0,0,-4);S.add(home);planet.position.z=5;hole.visible=star.visible=false;aim.set(0,0,1);vel.set(0,0,0);yaw=roll=0;E=[];B=[];FX=[];U=[];if(P)S.remove(P);P=build('player');P.position.set(0,4,-4);S.add(P);
   resetGuns();schedule();if(lens)S.remove(lens.m);lens=null;star.userData={};score=0;lives=3;hp=100;power=1;rockets=10;time=0;cool=0;spawnT=1;inv=2;st='play';show('')}
 function end(t){st='over';if(score>best)localStorage.best=best=score;show(`${t}\nSkor ${score} · Terbaik ${best}\nKlik atau Enter untuk ulang`)}
 
@@ -152,10 +154,17 @@ function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
 
 function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
-  const p=P.position,old=p.x,spd=22;
-  p.x+=((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0))*spd*dt;p.z+=((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0))*spd*dt;
-  p.x=T.MathUtils.clamp(p.x,-32,32);p.z=T.MathUtils.clamp(p.z,-12,34);P.rotation.z=(old-p.x)*.6;
-  ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());if(h&&flat(h,p)>.5)aim.set(h.x-p.x,0,h.z-p.z).normalize();P.rotation.y=Math.atan2(aim.x,aim.z);
+  const p=P.position;
+  // gerak halus: kecepatan mengejar target
+  const want=new T.Vector3((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0),0,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)).multiplyScalar(22);
+  vel.lerp(want,1-Math.exp(-7*dt));p.addScaledVector(vel,dt);
+  p.x=T.MathUtils.clamp(p.x,-32,32);p.z=T.MathUtils.clamp(p.z,-12,34);
+  ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());
+  let turn=0;if(h&&flat(h,p)>.5){const d=Math.atan2(h.x-p.x,h.z-p.z)-yaw;turn=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-14*dt));yaw+=turn}
+  aim.set(Math.sin(yaw),0,Math.cos(yaw));
+  // miring mengikuti gerak menyamping dan belokan
+  const lat=vel.x*aim.z-vel.z*aim.x;roll+=(T.MathUtils.clamp(-lat*.025-turn/Math.max(dt,.001)*.07,-.65,.65)-roll)*(1-Math.exp(-8*dt));
+  P.rotation.order='YXZ';P.rotation.set(0,yaw,roll);P.visible=inv<0||Math.floor(inv*12)%2===0;
   // booster: dorong ke arah moncong, berhenti di dekat kursor
   if(h&&(keys.ShiftLeft||keys.ShiftRight)){p.addScaledVector(aim,Math.min(30*dt,Math.max(0,flat(h,p)-2)));p.x=T.MathUtils.clamp(p.x,-32,32);p.z=T.MathUtils.clamp(p.z,-12,34);if(belt&&belt.hp>0)p.z=Math.min(p.z,belt.z+curve(p.x)-4)}P.visible=inv<0||Math.floor(inv*12)%2===0;
   guns(dt);
