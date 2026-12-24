@@ -67,7 +67,7 @@ function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()],kena=new
     q.add(v);pts.push(q.clone());
     if(star.visible&&flat(q,star.position)<CFG.star){star.userData.hit=time;break}
     if(belt&&belt.hp>0&&q.z>belt.z+curve(q.x)-3&&Math.abs(q.x)<150){hitBelt(dmgOf(W[2]));break}
-    for(const e of [...E])if(!kena.has(e)&&flat(q,e.m.position)<1.8){kena.add(e);hitFoe(e,dmgOf(W[2]))}}
+    for(const e of [...E])if(!kena.has(e)&&flat(q,e.m.position)<e.rad){kena.add(e);hitFoe(e,dmgOf(W[2]))}}
   const m=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xff44ff}));S.add(m);beams.push({m,life:.15})}
 // titik laras [x samping, z depan] dalam meter, sesuai model player.glb
 const M1=[[0,2.09]],M2=[[-1.43,.78],[1.43,.78]],M4=[[-2.5,.17],[2.5,.17]];
@@ -193,7 +193,7 @@ function spawn(n){const m=build(n),jet=n==='fighter'?addJet(m):null,d=n==='debri
   if(d)m.position.set((Math.random()-.5)*220,4,170);else if(!pirate)m.position.set((Math.random()-.5)*200,4,170);
   else if(r<.3)m.position.set((Math.random()-.5)*200,4,-80);else m.position.set(150*side,4,Math.random()*120-30);
   if(d) m.rotation.set(Math.random(),Math.random()*6,Math.random());S.add(m);
-  E.push({jet,m,n,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
+  E.push({jet,m,n,rad:n==='fighter'?2.8:1.8,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
 function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;W.forEach(w=>w.p=1);inv=2.5;if(!lives)end('GAME OVER')}}
 function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:100;
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
@@ -247,7 +247,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
       q.addScaledVector(to,go*dt);q.x+=to.z*e.side*6*dt;q.z-=to.x*e.side*6*dt;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt;e.m.rotation.x+=dt*.5;e.m.rotation.y+=dt*.3}
     const d=p.clone().sub(q);
     if(fly&&e.cool<=0&&d.length()<70){e.cool=2;bullet(q,d.clone().setLength(16),true,10)}
-    if(d.length()<2.2){hurt(fly?30:12);kill(e);continue}
+    if(d.length()<e.rad+.4){hurt(fly?30:12);kill(e);continue}
     if(!fly&&q.z<-90){S.remove(e.m);E.splice(E.indexOf(e),1)}}
   for(const b of [...B]){b.life-=dt;const q=b.m.position;
     if(b.home&&E.length&&!(belt&&belt.hp>0)){const t=E.reduce((a,c)=>q.distanceTo(c.m.position)<q.distanceTo(a.m.position)?c:a);b.vel.lerp(t.m.position.clone().sub(q).setLength(35),dt*5)}
@@ -257,7 +257,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     if(hit){}
     else if(b.foe){if(q.distanceTo(P.position)<1.4){hurt(b.dmg);hit=true}}
     else if(belt&&belt.hp>0&&Math.abs(q.x)<150&&q.z>belt.z+curve(q.x)-3){hit=true;hitBelt(b.dmg)}
-    else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<1.8);if(e){hit=true;hitFoe(e,b.dmg)}}
+    else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<e.rad);if(e){hit=true;hitFoe(e,b.dmg)}}
     if(hit||b.life<0){S.remove(b.m);B.splice(B.indexOf(b),1)}}
   for(const u of [...U]){u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<2.5;
     if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(5,W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
