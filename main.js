@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path');
 const LOG = path.join(app.getPath('appData'), 'Annihilator', 'annihilator.log');
 function log(msg) {
@@ -15,9 +15,13 @@ app.whenReady().then(() => {
   log(`MULAI v${app.getVersion()}`);
   Menu.setApplicationMenu(null);
   const w = new BrowserWindow({ width: 1280, height: 800, fullscreen: true, backgroundColor: '#000',
-    webPreferences: { preload: __dirname + '/preload.js', sandbox: false, backgroundThrottling: false } });
+    webPreferences: { preload: __dirname + '/preload.js', sandbox: false, devTools: false, backgroundThrottling: false } });
   w.setTitle(`Annihilator v${app.getVersion()}`);
   w.on('page-title-updated', e => e.preventDefault());
+  // save & high score dienkripsi dengan kunci akun Windows (DPAPI): diubah atau disalin ke PC lain = tidak terbaca
+  const SAVE = path.join(app.getPath('userData'), 'save.dat');
+  ipcMain.on('load', e => { try { e.returnValue = safeStorage.decryptString(fs.readFileSync(SAVE)); } catch { e.returnValue = null; } });
+  ipcMain.on('save', (e, s) => { try { if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(SAVE, safeStorage.encryptString(s)); } catch (err) { log('ERROR simpan: ' + err.message); } e.returnValue = null; });
   let beat = Date.now(), errors = 0;
   ipcMain.on('beat', () => beat = Date.now());
   w.webContents.on('console-message', e => { if (e.level === 'error' && errors++ < 20) log(`ERROR game: ${e.message} (${path.basename(e.sourceId || '')}:${e.lineNumber})`); });

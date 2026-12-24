@@ -1,10 +1,10 @@
-const T=THREE, R=new T.WebGLRenderer({antialias:true}), S=new T.Scene(), C=new T.PerspectiveCamera(50,1,1,300);
+const T=THREE, R=new T.WebGLRenderer({antialias:true}), S=new T.Scene(), C=new T.PerspectiveCamera(50,1,1,1000);
 document.body.append(R.domElement); R.shadowMap.enabled=true;
 S.background=new T.Color(0x05030f);
-C.position.set(0,46,-33); C.lookAt(0,0,8);
+C.position.set(0,138,-115); C.lookAt(0,0,8);
 S.add(new T.HemisphereLight(0xffffff,0x445533,.8));
 const sun=new T.DirectionalLight(0xffffff,.8); sun.position.set(20,40,-10); sun.castShadow=true;
-Object.assign(sun.shadow.camera,{left:-60,right:60,top:80,bottom:-40}); sun.shadow.mapSize.set(2048,2048); S.add(sun);
+Object.assign(sun.shadow.camera,{left:-180,right:180,top:220,bottom:-110}); sun.shadow.mapSize.set(2048,2048); S.add(sun);
 const resize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}; addEventListener('resize',resize); resize();
 const mat=c=>new T.MeshLambertMaterial({color:c});
 function box(p,w,h,d,c,x=0,y=0,z=0){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
@@ -22,12 +22,12 @@ const rock=()=>new T.Mesh(new T.IcosahedronGeometry(1,0),mat(0x7a6a5c));
 const debris=()=>{const g=new T.Group();box(g,1.6,.3,.8,0x777f8c);box(g,.3,1,.3,0x555555,.5,0,.3);return g};
 const make={player:ship,fighter,debris,station_start:()=>station(0x6b5a55),station_end:()=>station(0x3d4450)}, custom={};
 let rocks=[],arc={p:1.6,s:1};
-const curve=x=>arc.s*14*Math.pow(Math.min(1,Math.abs(x)/45),arc.p);
+const curve=x=>arc.s*14*Math.pow(Math.min(1,Math.abs(x)/135),arc.p);
 function makeBelt(){rocks.forEach(r=>S.remove(r));rocks=[];
   let v=[];if(custom.asteroid){custom.asteroid.updateMatrixWorld(true);custom.asteroid.traverse(o=>o.isMesh&&v.push([o.geometry.clone().applyQuaternion(o.quaternion),o.material]))}
   if(!v.length)v=[0x7a6a5c,0x5e534c,0x8d7b68].map(c=>[new T.IcosahedronGeometry(1,0),mat(c)]);
-  arc={p:1.5+Math.random()*.3,s:Math.random()<.5?-1:1};const left=-38-Math.random()*16,right=38+Math.random()*16;
-  const o=new T.Object3D(),n=Math.ceil(520/v.length);
+  arc={p:1.5+Math.random()*.3,s:Math.random()<.5?-1:1};const left=-114-Math.random()*40,right=114+Math.random()*40;
+  const o=new T.Object3D(),n=Math.ceil(1500/v.length);
   for(const [geo,m] of v){const im=new T.InstancedMesh(geo,m,n);im.frustumCulled=false;
     for(let i=0;i<n;i++){const x=left+Math.random()*(right-left);o.position.set(x,2+Math.random()*4,curve(x)+(Math.random()-.5)*(4+Math.random()*4));o.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);o.scale.setScalar(.5+Math.random()*1.1);o.updateMatrix();im.setMatrixAt(i,o.matrix)}
     im.visible=false;S.add(im);rocks.push(im)}}
@@ -35,10 +35,10 @@ for(const n of [...Object.keys(make),'asteroid']){const b=window.readModel&&read
 const build=n=>custom[n]?custom[n].clone():make[n]();
 
 // latar luar angkasa
-function stars(n,size){const g=new T.BufferGeometry(),a=[];for(let i=0;i<n;i++)a.push((Math.random()-.5)*240,-8-Math.random()*20,Math.random()*200-60);g.setAttribute('position',new T.Float32BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:0xffffff,size,sizeAttenuation:false}));S.add(p);return p}
+function stars(n,size){const g=new T.BufferGeometry(),a=[];for(let i=0;i<n;i++)a.push((Math.random()-.5)*720,-8-Math.random()*20,Math.random()*600-200);g.setAttribute('position',new T.Float32BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:0xffffff,size,sizeAttenuation:false}));S.add(p);return p}
 const layers=[[stars(900,1),1.5],[stars(250,2.5),4]];
 function glow(color,size,x,z){const c=document.createElement('canvas');c.width=c.height=128;const k=c.getContext('2d'),r=k.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,color);r.addColorStop(1,'transparent');k.fillStyle=r;k.fillRect(0,0,128,128);
-  const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthWrite:false,blending:T.AdditiveBlending}));m.scale.set(size,size,1);m.position.set(x,-30,z);S.add(m)}
+  const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthWrite:false,blending:T.AdditiveBlending}));m.scale.set(size*3,size*3,1);m.position.set(x*3,-30,z*3);S.add(m)}
 glow('#5522aa',90,30,60);glow('#0a5577',70,-35,20);glow('#aa3366',40,-10,90);
 const planet=new T.Mesh(new T.SphereGeometry(16,32,24),mat(0x8a4b32));planet.position.set(24,-26,5);S.add(planet);
 // rintangan: black hole & neutron star (bisa disetel dalam game)
@@ -56,7 +56,7 @@ let gun=0,waves=[],beams=[];const COST=200;
 const dmgOf=w=>w.d*(1+.05*w.ud), rateOf=w=>w.r*(1+.05*w.ur)*(w.hot?.5:1);
 function resetGuns(){[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,hot:false,cool:0,ud:0,ur:0}))}
 function upgrade(k){const w=W[gun];if(st!=='play'||score<COST||(k==='ur'&&gun===0))return;score-=COST;w[k]++;snd(900,.25,'sine',.08)}
-function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-36;x<=36;x+=9)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
+function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-108;x<=108;x+=12)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
   else rocks.forEach(r=>r.count=Math.ceil(r.instanceMatrix.count*(.35+.65*belt.hp/belt.max)))}
 function hitFoe(e,d){e.hp-=d;e.hit=time;if(e.hp<=0&&E.includes(e))kill(e)}
 function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()];
@@ -64,7 +64,7 @@ function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()];
     if(lens)pull(q,v,lens.m.position,.25,1),v.normalize();
     q.add(v);pts.push(q.clone());
     if(star.visible&&flat(q,star.position)<CFG.star){star.userData.hit=time;break}
-    if(belt&&belt.hp>0&&q.z>belt.z+curve(q.x)-3&&Math.abs(q.x)<50){hitBelt(dmgOf(W[2]));break}
+    if(belt&&belt.hp>0&&q.z>belt.z+curve(q.x)-3&&Math.abs(q.x)<150){hitBelt(dmgOf(W[2]));break}
     const e=E.find(e=>flat(q,e.m.position)<1.8);if(e){hitFoe(e,dmgOf(W[2]));break}}
   const m=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xff44ff}));S.add(m);beams.push({m,life:.15})}
 // titik laras [x samping, z depan] dalam meter, sesuai model player.glb
@@ -91,7 +91,7 @@ function guns(dt){const trig=mouse.down||keys.KeyJ;
   for(const b of [...beams]){b.life-=dt;if(b.life<0){S.remove(b.m);beams.splice(beams.indexOf(b),1)}}}
 
 // kurva spawn: intensitas tiap 10 detik (0-90). Jumlah tetap, waktunya acak mengikuti kurva
-const WAVE={debris:{n:50,c:[8,10,9,7,5,3,2,2,1,1]},fighter:{n:30,c:[0,0,0,2,4,7,4,8,5,9]}};
+const WAVE={debris:{n:110,c:[8,10,9,7,5,3,2,2,1,1]},fighter:{n:80,c:[0,0,0,2,4,7,4,8,5,9]}};
 let queue=[],lens=null;const ITEM={lens:500,grb:800};
 function schedule(){queue=[];for(const k in WAVE){const {n,c}=WAVE[k],area=c.slice(1).map((v,i)=>(v+c[i])/2),sum=area.reduce((a,b)=>a+b,0);
   for(let j=0;j<n;j++){let u=(j+Math.random())/n*sum,i=0;while(i<area.length-1&&u>area[i])u-=area[i++];
@@ -151,7 +151,7 @@ function playCine(dt){const c=cine,t=c.t+=dt,d=c.dock,above=d.clone().setY(4);le
   if(t>=end_){cine=null;thrust=1;if(c.out){P.position.copy(above);st='play'}else end('LEVEL 1 SELESAI!')}}
 
 let audio;function snd(f,d,type='square',v=.04){audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
-  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(30,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start();o.stop(t+d)}
+  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(30,t+d);g.gain.setValueAtTime(v*data.vol+1e-4,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start();o.stop(t+d)}
 
 let P,E=[],B=[],FX=[],U=[],st='menu',score,lives,hp,power,rockets,time,cool,spawnT,inv,belt,goal,home,best=+localStorage.best||0;
 const keys={},mouse={down:false,v:new T.Vector2()},ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-4);
@@ -170,15 +170,18 @@ onmousedown=e=>{if(st==='cine'){cine.t=99;return}if(st!=='play'){if(st!=='pause'
 onmouseup=()=>mouse.down=false;oncontextmenu=e=>e.preventDefault();
 const show=t=>{msg.textContent=t;msg.style.display=t?'grid':'none'};
 show('ANNIHILATOR\nKlik atau Enter untuk mulai\nGerak: WASD / panah · Booster: Shift · Bidik: mouse\nTembak: klik kiri / J · Rudal: klik kanan / Spasi\n1-4: ganti senjata · Z: upgrade damage · X: upgrade kecepatan\nE: pocket black hole (500) · Q: gamma ray burst (800)\nF1-F6: setel black hole & neutron star\nP: jeda · F11: layar penuh');
-function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));if(goal)S.remove(goal);if(home)S.remove(home);goal=null;makeBelt();belt=null;home=makeStation('station_start');home.position.set(0,0,-4);S.add(home);planet.position.z=5;hole.visible=star.visible=false;aim.set(0,0,1);vel.set(0,0,0);yaw=roll=0;E=[];B=[];FX=[];U=[];if(P)S.remove(P);P=build('player');P.position.set(0,4,-4);S.add(P);
+function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));if(goal)S.remove(goal);if(home)S.remove(home);goal=null;makeBelt();belt=null;home=makeStation('station_start');home.position.set(0,0,-4);home.rotation.y=Math.PI;S.add(home);planet.position.z=5;hole.visible=star.visible=false;aim.set(0,0,1);vel.set(0,0,0);yaw=roll=0;E=[];B=[];FX=[];U=[];if(P)S.remove(P);P=build('player');P.position.set(0,4,-4);S.add(P);
   resetGuns();schedule();if(lens)S.remove(lens.m);lens=null;star.userData={};thrust=1;score=0;lives=3;hp=100;power=1;rockets=10;time=0;cool=0;spawnT=1;inv=2;startCine(true,home);P.position.copy(cine.dock);show('')}
 function end(t){st='over';if(score>best)localStorage.best=best=score;show(`${t}\nSkor ${score} · Terbaik ${best}\nKlik atau Enter untuk ulang`)}
 
 function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);S.add(m);B.push({m,vel,foe,dmg,home,life:3})}
 function missile(){if(st!=='play'||rockets<1)return;rockets--;bullet(P.position,aim.clone().multiplyScalar(30),false,8,true);snd(300,.4,'sawtooth')}
 function boom(p,n=14){for(let i=0;i<n;i++){const m=box(S,.4,.4,.4,i%2?0xff8822:0xffdd44);m.position.copy(p);FX.push({m,life:.6,vel:new T.Vector3().randomDirection().multiplyScalar(12)})}snd(160,.35,'sawtooth',.08)}
-function spawn(n){const m=build(n),d=n==='debris';m.position.set((Math.random()-.5)*64,4,68);if(!d)m.rotation.y=Math.PI;else m.rotation.set(Math.random(),Math.random()*6,Math.random());S.add(m);
-  E.push({m,n,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
+function spawn(n){const m=build(n),d=n==='debris',r=Math.random(),pirate=!d&&r<.6,side=Math.random()<.5?-1:1;
+  if(d)m.position.set((Math.random()-.5)*220,4,170);else if(!pirate)m.position.set((Math.random()-.5)*200,4,170);
+  else if(r<.3)m.position.set((Math.random()-.5)*200,4,-80);else m.position.set(150*side,4,Math.random()*120-30);
+  if(d) m.rotation.set(Math.random(),Math.random()*6,Math.random());S.add(m);
+  E.push({m,n,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
 function hurt(d){if(inv>0)return;hp-=d;snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;power=1;inv=2.5;if(!lives)end('GAME OVER')}}
 function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:100;
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
@@ -186,9 +189,9 @@ function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.
 function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   const p=P.position;
   // gerak halus: kecepatan mengejar target
-  const want=new T.Vector3((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0),0,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)).multiplyScalar(22);
+  const want=new T.Vector3((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0),0,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)).multiplyScalar(36);
   vel.lerp(want,1-Math.exp(-7*dt));p.addScaledVector(vel,dt);
-  p.x=T.MathUtils.clamp(p.x,-32,32);p.z=T.MathUtils.clamp(p.z,-12,34);
+  p.x=T.MathUtils.clamp(p.x,-105,105);p.z=T.MathUtils.clamp(p.z,-45,110);
   ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());
   let turn=0;if(h&&flat(h,p)>.5){const d=Math.atan2(h.x-p.x,h.z-p.z)-yaw;turn=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-14*dt));yaw+=turn}
   aim.set(Math.sin(yaw),0,Math.cos(yaw));
@@ -196,15 +199,15 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   const lat=vel.x*aim.z-vel.z*aim.x;roll+=(T.MathUtils.clamp(-lat*.025-turn/Math.max(dt,.001)*.07,-.65,.65)-roll)*(1-Math.exp(-8*dt));
   P.rotation.order='YXZ';P.rotation.set(0,yaw,roll);P.visible=inv<0||Math.floor(inv*12)%2===0;
   // booster: dorong ke arah moncong, berhenti di dekat kursor
-  if(h&&(keys.ShiftLeft||keys.ShiftRight)){p.addScaledVector(aim,Math.min(30*dt,Math.max(0,flat(h,p)-2)));p.x=T.MathUtils.clamp(p.x,-32,32);p.z=T.MathUtils.clamp(p.z,-12,34);if(belt&&belt.hp>0)p.z=Math.min(p.z,belt.z+curve(p.x)-4)}P.visible=inv<0||Math.floor(inv*12)%2===0;
+  if(h&&(keys.ShiftLeft||keys.ShiftRight)){p.addScaledVector(aim,Math.min(30*dt,Math.max(0,flat(h,p)-2)));p.x=T.MathUtils.clamp(p.x,-105,105);p.z=T.MathUtils.clamp(p.z,-45,110);if(belt&&belt.hp>0)p.z=Math.min(p.z,belt.z+curve(p.x)-4)}P.visible=inv<0||Math.floor(inv*12)%2===0;
   guns(dt);
   // 0-30 dt: debris, 30+: musuh, 70: sabuk asteroid
-  if(!belt&&time>70){belt={z:72,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
+  if(!belt&&time>70){belt={z:175,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
   while(queue.length&&queue[0].t<=time)spawn(queue.shift().k);
   let speed=8;
-  if(belt&&belt.hp>0){speed=1.5;belt.z-=(belt.z>34?14:.8)*dt;const front=belt.z+curve(p.x)-4;p.z=Math.min(p.z,front);
-    if(front<-11){hurt(100);inv=2.5;belt.z=34}}
-  if(belt&&belt.hp<=0&&!goal){belt.done=(belt.done||0)+dt;if(belt.done>12&&!queue.length&&time>92){goal=makeStation('station_end');goal.position.set(0,0,60);S.add(goal)}}
+  if(belt&&belt.hp>0){speed=1.5;belt.z-=(belt.z>90?30:.8)*dt;const front=belt.z+curve(p.x)-4;p.z=Math.min(p.z,front);
+    if(front<-40){hurt(100);inv=2.5;belt.z=90}}
+  if(belt&&belt.hp<=0&&!goal){belt.done=(belt.done||0)+dt;if(belt.done>12&&!queue.length&&time>92){goal=makeStation('station_end');goal.position.set(0,0,170);goal.rotation.y=Math.PI;S.add(goal)}}
   rocks.forEach(r=>{if(belt)r.position.z=belt.z});
   const fight=belt&&belt.hp>0;
   // neutron star: lewat di 35 dt, lalu berpatroli saat sabuk
@@ -226,13 +229,14 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(star.visible){const d=flat(p,star.position),min=CFG.star+1;if(d<min){hurt(15);p.x=star.position.x+(p.x-star.position.x)*min/(d||1);p.z=star.position.z+(p.z-star.position.z)*min/(d||1)}}
   if(goal){goal.position.z=Math.max(8,goal.position.z-8*dt);if(goal.position.z<=8&&flat(p,dockPos(goal))<9){[...E,...B,...U].forEach(o=>S.remove(o.m));E=[];B=[];U=[];hole.visible=star.visible=false;if(lens){S.remove(lens.m);lens=null}startCine(false,goal)}}
   home.position.z-=speed*dt;planet.position.z-=speed*.08*dt;hole.position.z-=speed*.12*dt;hole.rotation.y+=dt;
-  for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-60)l.position.z=0}
+  for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-200)l.position.z=0}
   for(const e of [...E]){const q=e.m.position,fly=e.n==='fighter';e.t+=dt;e.cool-=dt;
-    q.z-=(fly?11:speed*.7)*dt;if(fly)q.x+=Math.sin(e.t*2)*4*dt;else{e.m.rotation.x+=dt*.5;e.m.rotation.y+=dt*.3}
+    if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:30,go=far>keep?(e.pirate?17:12):far<keep-5?-8:0;
+      q.addScaledVector(to,go*dt);q.x+=to.z*e.side*6*dt;q.z-=to.x*e.side*6*dt;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt;e.m.rotation.x+=dt*.5;e.m.rotation.y+=dt*.3}
     const d=p.clone().sub(q);
-    if(fly&&e.cool<=0&&q.z>p.z){e.cool=2;bullet(q,d.clone().setLength(16),true,10)}
+    if(fly&&e.cool<=0&&d.length()<70){e.cool=2;bullet(q,d.clone().setLength(16),true,10)}
     if(d.length()<2.2){hurt(fly?30:12);kill(e);continue}
-    if(q.z<-28){S.remove(e.m);E.splice(E.indexOf(e),1)}}
+    if(!fly&&q.z<-90){S.remove(e.m);E.splice(E.indexOf(e),1)}}
   for(const b of [...B]){b.life-=dt;const q=b.m.position;
     if(b.home&&E.length&&!(belt&&belt.hp>0)){const t=E.reduce((a,c)=>q.distanceTo(c.m.position)<q.distanceTo(a.m.position)?c:a);b.vel.lerp(t.m.position.clone().sub(q).setLength(35),dt*5)}
     if(hole.visible){const d=flat(q,hole.position);if(d<range&&d>.01){const f=CFG.pull*8*(1-d/range)*dt/d;b.vel.x+=(hole.position.x-q.x)*f;b.vel.z+=(hole.position.z-q.z)*f}}
@@ -240,12 +244,12 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     q.addScaledVector(b.vel,dt);if(star.visible&&!b.foe&&flat(q,star.position)<CFG.star)star.userData.hit=time;let hit=(star.visible&&flat(q,star.position)<CFG.star)||(hole.visible&&flat(q,hole.position)<CFG.hole);
     if(hit){}
     else if(b.foe){if(q.distanceTo(P.position)<1.4){hurt(b.dmg);hit=true}}
-    else if(belt&&belt.hp>0&&Math.abs(q.x)<50&&q.z>belt.z+curve(q.x)-3){hit=true;hitBelt(b.dmg)}
+    else if(belt&&belt.hp>0&&Math.abs(q.x)<150&&q.z>belt.z+curve(q.x)-3){hit=true;hitBelt(b.dmg)}
     else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<1.8);if(e){hit=true;hitFoe(e,b.dmg)}}
     if(hit||b.life<0){S.remove(b.m);B.splice(B.indexOf(b),1)}}
   for(const u of [...U]){u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<2.5;
     if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')power=Math.min(5,power+1);else rockets+=5;snd(1200,.2,'sine',.08)}
-    if(got||u.m.position.z<-20){S.remove(u.m);U.splice(U.indexOf(u),1)}}
+    if(got||u.m.position.z<-90){S.remove(u.m);U.splice(U.indexOf(u),1)}}
   for(const f of [...FX]){f.life-=dt;f.m.position.addScaledVector(f.vel,dt);if(f.life<0){S.remove(f.m);FX.splice(FX.indexOf(f),1)}}
   hud.textContent=`Skor ${score}  ·  Nyawa ${lives}  ·  HP ${hp}  ·  Senjata ${power}  ·  Rudal ${rockets}${belt&&belt.hp>0?`\nSABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:''}\n${W.map((w,i)=>i===gun?`[${i+1} ${w.n}]`:i+1).join('  ')}\nPanas ${'▮'.repeat(Math.round(W[gun].heat/5)).padEnd(20,'▯')}${W[gun].hot?' OVERHEAT':''}\nUpgrade ${COST} poin: damage +${W[gun].ud*5}% (Z)${gun?` · kecepatan +${W[gun].ur*5}% (X)`:''}\nTarikan ${CFG.pull} · Black hole ${CFG.hole} · Neutron ${CFG.star}`}
 let last=0;R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
