@@ -1,6 +1,6 @@
 // menu, keybind, simpan terenkripsi, continue
 const simpan=window.store||{mem:{},load(){return this.mem.d||null},save(s){this.mem.d=s}};
-const ACT={KeyW:'Maju',KeyS:'Mundur',KeyA:'Kiri',KeyD:'Kanan',ShiftLeft:'Booster',KeyJ:'Tembak',Space:'Rudal',KeyE:'Pocket black hole',KeyQ:'Gamma burst',KeyZ:'Upgrade damage',KeyX:'Upgrade kecepatan',KeyP:'Jeda',Digit1:'Senjata 1',Digit2:'Senjata 2',Digit3:'Senjata 3',Digit4:'Senjata 4'};
+const ACT={KeyW:'Maju',KeyS:'Mundur',KeyA:'Kiri',KeyD:'Kanan',ShiftLeft:'Booster',KeyJ:'Tembak',Space:'Rudal',KeyE:'Pocket black hole',KeyQ:'Gamma burst',KeyZ:'Upgrade damage',KeyX:'Upgrade kecepatan',KeyP:'Jeda',KeyR:'Next weapon',KeyF:'Previous weapon',Digit1:'Senjata 1',Digit2:'Senjata 2',Digit3:'Senjata 3',Digit4:'Senjata 4'};
 let data={bind:{},vol:1,scores:[],slots:[],bank:0};try{data={...data,...JSON.parse(simpan.load()||'{}')}}catch{}
 if(data.save)data.slots.push({id:1,ts:1,mode:'campaign',...data.save});delete data.save;
 let slot=0;
@@ -13,19 +13,18 @@ function menu(title,items){msg.innerHTML='';msg.style.display='grid';const h=doc
 const latest=()=>[...data.slots].sort((a,b)=>b.ts-a.ts);
 function main(){st='menu';waiting=null;const l=latest();menu('ANNIHILATOR',[...(l.length?[['Continue',()=>resume(l[0])]]:[]),['New Game',modes],['Load Game',loads],['Options',options],['Keybind',binds],['High Scores',scores],['Exit',()=>close()]])}
 function modes(){menu(`NEW GAME\nPOINT Accumulated: ${data.bank}`,[['Campaign',()=>start('campaign')],['Survival Endless',()=>start('survival')],['Kembali',main]])}
-function thumb(){const s=new T.Scene(),w=4.5,h=w*innerHeight/innerWidth,c=new T.OrthographicCamera(-w,w,h,-h,1,100);s.add(new T.HemisphereLight(0xffffff,0x555566,1.3),build('player'));c.position.set(0,20,-8);c.lookAt(0,0,0);R.render(s,c);return R.domElement.toDataURL()}
-function loads(){const img=thumb();menu('LOAD GAME'+(data.slots.length?'':'\nBelum ada'),[...latest().map(v=>[` ${v.mode==='survival'?'Survival':'Campaign'} · POINT ${v.score} · Black hole ×${v.bag?.lens||0} · GRB ×${v.bag?.grb||0} · NMA ×${v.bag?.nma||0} · Armor Lv${v.bag?.armor||0}`,()=>resume(v),img]),['Kembali',main]])}
+function loads(){const img='player.png';menu('LOAD GAME'+(data.slots.length?'':'\nBelum ada'),[...latest().map(v=>[` ${v.mode==='survival'?'Survival':'Campaign'} · POINT ${v.score} · Black hole ×${v.bag?.lens||0} · GRB ×${v.bag?.grb||0} · NMA ×${v.bag?.nma||0} · Armor Lv${v.bag?.armor||0}`,()=>resume(v),img]),['Kembali',main]])}
 const SHOP=[['lens','Pocket Black Hole',5,()=>500],['grb','Gamma Ray Burst',5,()=>800],['nma','Nano Machine Armor',1,()=>1000],['armor','Armor Upgrade (-10% damage)',5,()=>1500*(bag.armor+1)]];
 function market(){st='market';mouse.down=false;for(const k in keys)keys[k]=false;checkpoint();
   menu(`ABANDONED SPACE MARKET\nPOINT ${score} · Accumulated ${data.bank}`,[...SHOP.map(([k,n,max,price])=>{const p=price();return[`${n} ${bag[k]}/${max} · ${p}`,bag[k]<max&&score+data.bank>=p&&(()=>{const u=Math.min(score,p);score-=u;data.bank-=p-u;bag[k]++;market()})]}),['Berangkat',unpause]])}
 function options(){menu('OPTIONS',[[`Volume ${Math.round(data.vol*100)}%`,()=>{data.vol=data.vol>=1?0:data.vol+.25;persist();options()}],['Layar penuh (F11)',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()],['Kembali',main]])}
 function binds(){menu('KEYBIND (klik, lalu tekan tombol; Esc batal)',[...Object.keys(ACT).map(a=>[`${ACT[a]}: ${waiting===a?'...':key(a)}`,()=>{waiting=a;binds()}]),['Reset',()=>{data.bind={};persist();binds()}],['Kembali',main]])}
 function scores(){menu('HIGH SCORES\n'+(data.scores.map((x,i)=>`${i+1}. ${x.s}  (${x.d})`).join('\n')||'Belum ada'),[['Kembali',main]])}
-function checkpoint(){if(!['play','pause','market'].includes(st))return;const v={id:slot,ts:Date.now(),mode,score,lives,hp,power,rockets,time,bag:{...bag},nextShop,belt:belt&&{z:belt.z,hp:belt.hp,max:belt.max},W:W.map(w=>[w.ud,w.ur])};
+function checkpoint(){if(!['play','pause','market'].includes(st))return;const v={id:slot,ts:Date.now(),mode,score,lives,hp,power,rockets,time,bag:{...bag},nextShop,belt:belt&&{z:belt.z,hp:belt.hp,max:belt.max},W:W.map(w=>[w.ud,w.ur,w.p])};
   data.slots=[...data.slots.filter(x=>x.id!==slot),v];persist()}
 const newGame=start;
 start=(m=mode)=>{mode=m;slot=Date.now();bag={lens:0,grb:0,nma:0,armor:0};nextShop=0;newGame()};
-function resume(v){mode=v.mode;newGame();slot=v.id;({score,lives,hp,power,rockets,time,belt}=v);bag={lens:0,grb:0,nma:0,armor:0,...v.bag};nextShop=v.nextShop||0;v.W.forEach(([ud,ur],i)=>Object.assign(W[i],{ud,ur}));
+function resume(v){mode=v.mode;newGame();slot=v.id;({score,lives,hp,power,rockets,time,belt}=v);bag={lens:0,grb:0,nma:0,armor:0,...v.bag};nextShop=v.nextShop||0;v.W.forEach(([ud,ur,p=v.power||1],i)=>Object.assign(W[i],{ud,ur,p}));
   queue=queue.filter(q=>q.t>time);if(belt)rocks.forEach(r=>r.visible=belt.hp>0)}
 end=t=>{st='over';const got=Math.floor(score/10);data.bank+=got;data.slots=data.slots.filter(x=>x.id!==slot);
   data.scores=[...data.scores,{s:score,d:new Date().toLocaleDateString('id-ID')}].sort((a,b)=>b.s-a.s).slice(0,10);best=data.scores[0].s;persist();
@@ -41,9 +40,15 @@ const gameKey=onkeydown,gameUp=onkeyup;
 onkeydown=e=>{e.preventDefault();if(waiting){if(e.code!=='Escape'&&!/^(F\d+|Enter)$/.test(e.code)){for(const a in ACT)if(a!==waiting&&key(a)===e.code)data.bind[a]=key(waiting);data.bind[waiting]=e.code;persist()}waiting=null;return binds()}
   const c=e.code==='Escape'?'Escape':tr(e.code);
   if(c==='Escape'||c==='KeyP'){if(st==='play')pause();else if(st==='pause')unpause();else if(st!=='cine')main();return}
+  if(st==='play'&&(c==='KeyR'||c==='KeyF'))nextGun(c==='KeyR'?1:-1);
   if(c&&(st==='play'||st==='cine'))gameKey({code:c})};
 onkeyup=e=>{const c=tr(e.code);if(c)gameUp({code:c})};
 onmousedown=e=>{if(st==='cine')cine.t=99;else if(st==='play'){if(e.button===2)missile();else mouse.down=true}};
 onblur=()=>{for(const k in keys)keys[k]=false;mouse.down=false;if(st==='play')pause()};
+const nextGun=d=>gun=(gun+d+W.length)%W.length;
+addEventListener('wheel',e=>{if(st==='play')nextGun(e.deltaY>0?1:-1)});
+// indikator nyawa
+setInterval(()=>{const n=['play','pause','cine','market'].includes(st)?lives:0,el=document.getElementById('lives');
+  while(el.children.length>n)el.lastChild.remove();while(el.children.length<n){const i=new Image();i.src='player.png';el.append(i)}},200);
 addEventListener('beforeunload',checkpoint);setInterval(()=>{if(st==='play')checkpoint()},5000);
 main();
