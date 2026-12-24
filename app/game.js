@@ -60,7 +60,9 @@ function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.fo
   else rocks.forEach(r=>r.count=Math.ceil(r.instanceMatrix.count*(.35+.65*belt.hp/belt.max)))}
 function hitFoe(e,d){e.hp-=d;e.hit=time;if(e.hp<=0&&E.includes(e))kill(e)}
 function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()],kena=new Set();
-  for(let i=0;i<200;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
+  const at=(x,y)=>{ray.setFromCamera(new T.Vector2(x,y),C);return ray.ray.intersectPlane(plane,new T.Vector3())};
+  const a=at(-1,-1),z=at(1,1),len=a&&z?Math.ceil(a.distanceTo(z)*2):500;
+  for(let i=0;i<len;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
     if(lens)pull(q,v,lens.m.position,.25,1),v.normalize();
     q.add(v);pts.push(q.clone());
     if(star.visible&&flat(q,star.position)<CFG.star){star.userData.hit=time;break}
@@ -79,7 +81,7 @@ function fire(){const w=W[gun],lines=gun===2?Math.min(2,w.p):w.p;w.cool=1/rateOf
     if(gun===1){const b=B[B.length-1].m;b.material.color.set(0x44ddff);b.scale.setScalar(1.8)}}
   snd(gun===2?1500:gun?450:700,gun===2?.2:.06,'square',.015)}
 // panas: tiap tembakan menambah, turun konstan; 100 = terkunci 2 detik, lalu tembak 50% sampai turun ke 80
-const COOLING=8,HEAT=[1,3,10,2];
+const COOLING=8,HEAT=[10/12,3,14,4];
 function guns(dt){const trig=mouse.down||keys.KeyJ;
   W.forEach(w=>{w.cool-=dt;if(w.lock>0){w.lock-=dt;return}w.heat=Math.max(0,w.heat-COOLING*dt);if(w.hot&&w.heat<=80)w.hot=false});
   const w=W[gun];

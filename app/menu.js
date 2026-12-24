@@ -51,15 +51,19 @@ addEventListener('wheel',e=>{if(st==='play')nextGun(e.deltaY>0?1:-1)});
 // HUD kanan atas: [NMA][nyawa] / [item][rudal][senjata] / POINT
 const svg=b=>`<svg viewBox="0 0 24 24" width="30" height="30">${b}</svg>`;
 const ICON={nma:svg('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#3cf" stroke="#fff"/>'),
-  lens:svg('<circle cx="12" cy="12" r="6" fill="#000"/><ellipse cx="12" cy="12" rx="11" ry="4" fill="none" stroke="#b6f" stroke-width="2"/>'),
+  lens:svg('<circle cx="12" cy="12" r="6" fill="#000" stroke="#fff" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="11" ry="4" fill="none" stroke="#b6f" stroke-width="2"/>'),
   grb:svg('<path d="M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z" fill="#ffd"/>'),
+  gun0:svg('<path d="M3 9h18v2H3zm0 4h18v2H3zM2 7h6v10H2z" fill="#fd5"/>'),
+  gun1:svg('<circle cx="12" cy="12" r="6" fill="#4df"/><circle cx="12" cy="12" r="10" fill="none" stroke="#4df" stroke-width="2" stroke-dasharray="5 4"/>'),
+  gun2:svg('<path d="M2 11h20v2H2z" fill="#f4f"/><circle cx="4" cy="12" r="3" fill="#fff"/>'),
+  gun3:svg('<path d="M12 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6M12 5a7 7 0 1 1 0 14 7 7 0 1 1 0-14M12 1a11 11 0 1 1 0 22 11 11 0 1 1 0-22" fill="none" stroke="#6f9" stroke-width="1.5"/>'),
   rocket:svg('<path d="M12 2c4 4 4 9 3 14H9C8 11 8 6 12 2zM9 13l-4 7 4-2zm6 0l4 7-4-2z" fill="#5af"/>')};
 const eq=()=>bag.eq||'lens',swapItem=()=>bag.eq=eq()==='lens'?'grb':'lens';
 let shown='';
 setInterval(()=>{let h='';
   if(['play','pause','cine','market'].includes(st)){const k=eq(),w=W[gun],price=n=>COST*(w[n]+1);
     h=`<div>${bag.nma?ICON.nma:''}${'<img src="player.png">'.repeat(lives)}</div>
-    <div><span>${ICON[k]} ${mode==='survival'?'×'+bag[k]:ITEM[k]+' pt'}</span><span>${ICON.rocket} ×${rockets}</span><span>${w.n} Lv${w.p}${w.lock>0?' · OVERHEAT':''}</span></div>
+    <div><span>${ICON[k]} ${mode==='survival'?'×'+bag[k]:ITEM[k]+' pt'}</span><span>${ICON.rocket} ×${rockets}</span><span>${ICON['gun'+gun]} ${w.n} Lv${w.p}${w.lock>0?' · OVERHEAT':''}</span></div>
     <div class="pt">POINT ${score}</div><small>Upgrade dmg ${price('ud')}${gun?` · speed ${price('ur')}`:''}${bag.armor?` · Armor Lv${bag.armor}`:''}</small>`}
   if(h!==shown)hud.innerHTML=shown=h;
   const t=st==='play'&&belt&&belt.hp>0?`SABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:'';if(warn.textContent!==t)warn.textContent=t},100);
