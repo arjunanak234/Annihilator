@@ -152,10 +152,12 @@ function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
 
 function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
-  const p=P.position,old=p.x,spd=keys.ShiftLeft||keys.ShiftRight?42:22;
+  const p=P.position,old=p.x,spd=22;
   p.x+=((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0))*spd*dt;p.z+=((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0))*spd*dt;
   p.x=T.MathUtils.clamp(p.x,-32,32);p.z=T.MathUtils.clamp(p.z,-12,34);P.rotation.z=(old-p.x)*.6;
-  ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());if(h&&flat(h,p)>.5)aim.set(h.x-p.x,0,h.z-p.z).normalize();P.rotation.y=Math.atan2(aim.x,aim.z);P.visible=inv<0||Math.floor(inv*12)%2===0;
+  ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());if(h&&flat(h,p)>.5)aim.set(h.x-p.x,0,h.z-p.z).normalize();P.rotation.y=Math.atan2(aim.x,aim.z);
+  // booster: dorong ke arah moncong, berhenti di dekat kursor
+  if(h&&(keys.ShiftLeft||keys.ShiftRight)){p.addScaledVector(aim,Math.min(30*dt,Math.max(0,flat(h,p)-2)));p.x=T.MathUtils.clamp(p.x,-32,32);p.z=T.MathUtils.clamp(p.z,-12,34);if(belt&&belt.hp>0)p.z=Math.min(p.z,belt.z+curve(p.x)-4)}P.visible=inv<0||Math.floor(inv*12)%2===0;
   guns(dt);
   // 0-30 dt: debris, 30+: musuh, 70: sabuk asteroid
   if(!belt&&time>70){belt={z:72,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
