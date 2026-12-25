@@ -1,0 +1,31 @@
+# Annihilator: catatan proyek
+
+Game shooter luar angkasa (Electron + three.js, `app/`). Pemilik berbahasa Indonesia, santai; ia belajar Blender.
+Kalau catatan ini beda dengan kode, kode yang benar. Perbarui file ini tiap ada keputusan desain baru.
+
+## Alur kerja
+- Push ke `main`, GitHub Actions membuat installer di Releases. Naikkan `version` di `package.json`.
+- Cek `git fetch` dulu: pemilik sering upload model lewat web GitHub.
+- Tes juga di Electron bila menyentuh `preload.js` (nama global di sana bentrok dengan `const` di halaman, pernah bikin menu gagal dimuat).
+- Log pemain: `%APPDATA%\Annihilator\annihilator.log`.
+
+## Keputusan desain
+- Mode: Campaign dan Survival Endless (market di awal dan tiap 5 menit). Load Game dan Continue untuk game belum selesai.
+- POINT dipakai selama main. Saat game selesai: jadi Score, dan 1/10 jadi POINT Accumulated (permanen, save terenkripsi per akun Windows, tidak boleh bisa dipindah).
+- Item dibeli di Abandoned Space Market (ASM). Black hole dan GRB maks 5. NMA tidak stack: tahan 1 serangan + kebal 3 detik, kecuali black hole.
+- Armor Upgrade mengurangi damage. Harga upgrade (armor dan senjata) naik per level.
+- Panas: turun konstan 8/detik; di 100 terkunci 2 detik, lalu tembak 50% sampai 80. Nilai panas per senjata ada di `HEAT` (game.js).
+- Biji kuning hanya menaikkan senjata yang sedang dipakai.
+- Laser tembus. Hadron: charge 1-10 lalu lepas, damage kuadratik, bertahan 1 detik (1-5) atau 3 detik (6-10).
+
+## Rencana (belum dibuat)
+- Senjata hanya bisa dibeli di ASM; tombol 1-5 dihapus, pakai next/previous.
+- Level 2: ASM di campaign (sementara ini E di campaign beli langsung pakai POINT).
+- Pesawat player1, player2, dst.
+- Base musuh, lalu ke Bumi melawan alien dan bos terakhir.
+- Shop di space station, tachyon particles membuka booster.
+- Tekstur PNG untuk senjata.
+- Station raksasa: hanya lengan dermaganya yang terlihat.
+
+## Model (`app/models/`)
+Lihat `app/models/README.md`. 1 unit = 1 m, hidung ke +Z. Station: animasi pintu `door_open`, Empty `dock`.
