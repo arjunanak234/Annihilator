@@ -1,6 +1,6 @@
 // menu, keybind, simpan terenkripsi, continue
 const simpan=window.store||{mem:{},load(){return this.mem.d||null},save(s){this.mem.d=s}};
-const ACT={KeyW:'Maju',KeyS:'Mundur',KeyA:'Kiri',KeyD:'Kanan',ShiftLeft:'Booster',KeyJ:'Tembak',Space:'Rudal',KeyE:'Pakai item',KeyQ:'Ganti item (BH/GRB)',KeyZ:'Upgrade damage',KeyX:'Upgrade kecepatan',KeyP:'Jeda',KeyR:'Next weapon',KeyF:'Previous weapon',Digit1:'Senjata 1',Digit2:'Senjata 2',Digit3:'Senjata 3',Digit4:'Senjata 4'};
+const ACT={KeyW:'Maju',KeyS:'Mundur',KeyA:'Kiri',KeyD:'Kanan',ShiftLeft:'Booster',KeyJ:'Tembak',Space:'Rudal',KeyE:'Pakai item',KeyQ:'Ganti item (BH/GRB)',KeyZ:'Upgrade damage',KeyX:'Upgrade kecepatan',KeyP:'Jeda',KeyR:'Next weapon',KeyF:'Previous weapon',Digit1:'Senjata 1',Digit2:'Senjata 2',Digit3:'Senjata 3',Digit4:'Senjata 4',Digit5:'Senjata 5'};
 let data={bind:{},vol:1,scores:[],slots:[],bank:0};try{data={...data,...JSON.parse(simpan.load()||'{}')}}catch{}
 if(data.save)data.slots.push({id:1,ts:1,mode:'campaign',...data.save});delete data.save;
 let slot=0;
@@ -57,16 +57,18 @@ const ICON={nma:svg('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill
   gun1:svg('<circle cx="12" cy="12" r="6" fill="#4df"/><circle cx="12" cy="12" r="10" fill="none" stroke="#4df" stroke-width="2" stroke-dasharray="5 4"/>'),
   gun2:svg('<path d="M2 11h20v2H2z" fill="#f4f"/><circle cx="4" cy="12" r="3" fill="#fff"/>'),
   gun3:svg('<path d="M12 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6M12 5a7 7 0 1 1 0 14 7 7 0 1 1 0-14M12 1a11 11 0 1 1 0 22 11 11 0 1 1 0-22" fill="none" stroke="#6f9" stroke-width="1.5"/>'),
+  gun4:svg('<circle cx="12" cy="12" r="10" fill="#4b0082" stroke="#d9f" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#eef"/>'),
   rocket:svg('<path d="M12 2c4 4 4 9 3 14H9C8 11 8 6 12 2zM9 13l-4 7 4-2zm6 0l4 7-4-2z" fill="#5af"/>')};
 const eq=()=>bag.eq||'lens',swapItem=()=>bag.eq=eq()==='lens'?'grb':'lens';
 let shown='';
 setInterval(()=>{let h='';
   if(['play','pause','cine','market'].includes(st)){const k=eq(),w=W[gun],price=n=>COST*(w[n]+1);
     h=`<div>${bag.nma?ICON.nma:''}${'<img src="player.png">'.repeat(lives)}</div>
-    <div><span>${ICON[k]} ${mode==='survival'?'×'+bag[k]:ITEM[k]+' pt'}</span><span>${ICON.rocket} ×${rockets}</span><span>${ICON['gun'+gun]} ${w.n} Lv${w.p}${w.lock>0?' · OVERHEAT':''}</span></div>
-    <div class="pt">POINT ${score}</div><small>Upgrade dmg ${price('ud')}${gun?` · speed ${price('ur')}`:''}${bag.armor?` · Armor Lv${bag.armor}`:''}</small>`}
+    <div><span>${ICON[k]} ${mode==='survival'?'×'+bag[k]:ITEM[k]+' pt'}</span><span>${ICON.rocket} ×${rockets}</span><span>${ICON['gun'+gun]||''} ${w.n} Lv${w.p}${w.lock>0?' · OVERHEAT':''}</span></div>
+    <div class="pt">POINT ${score}</div>${gun===4?`<div style="gap:4px">${Array.from({length:10},(_,i)=>`<i style="width:13px;height:13px;border-radius:50%;border:1px solid #c9f;background:${i<Math.ceil(had.left>0?had.n*had.left/had.dur:Math.floor(had.c))?'#4b0082':'transparent'}"></i>`).join('')}</div>`:''}
+    <small>Upgrade dmg ${price('ud')}${gun?` · speed ${price('ur')}`:''}${bag.armor?` · Armor Lv${bag.armor}`:''}</small>`}
   if(h!==shown)hud.innerHTML=shown=h;
-  const t=st==='play'&&belt&&belt.hp>0?`SABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:'';if(warn.textContent!==t)warn.textContent=t},100);
+  const t=note&&time<note.until?note.t:st==='play'&&belt&&belt.hp>0?`SABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:'';if(warn.textContent!==t)warn.textContent=t},100);
 const warn=document.body.appendChild(Object.assign(document.createElement('div'),{id:'warn'}));
 addEventListener('beforeunload',checkpoint);setInterval(()=>{if(st==='play')checkpoint()},5000);
 main();

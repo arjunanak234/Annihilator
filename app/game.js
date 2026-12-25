@@ -47,14 +47,15 @@ const hole=new T.Group();hole.add(new T.Mesh(new T.SphereGeometry(1,24,16),new T
 [[1.5,0xffaa44],[2,0xcc5522],[2.5,0x662266]].forEach(([r,c])=>{const m=new T.Mesh(new T.RingGeometry(r-.3,r,48,1,0,5),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;hole.add(m)});
 const star=new T.Mesh(new T.SphereGeometry(1,24,16),new T.MeshBasicMaterial({color:0xbfe8ff}));
 star.add(new T.Mesh(new T.SphereGeometry(1.35,24,16),new T.MeshBasicMaterial({color:0x4499ff,transparent:true,opacity:.3,depthWrite:false})));
-hole.visible=star.visible=false;S.add(hole,star);
+const HDPS=60;let had={c:0,n:0,left:0,dur:0,m:null},note=null;
+hole.visible=star.visible=false;hadronStop();S.add(hole,star);
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), aim=new T.Vector3(0,0,1);
 
 // senjata: damage, tembakan/detik, detik sampai overheat
-const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15}];
+const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15},{n:'Hadron Canon',d:1,r:1,o:0}];
 let gun=0,waves=[],beams=[];const COST=200;
 const dmgOf=w=>w.d*(1+.05*w.ud), rateOf=w=>w.r*(1+.05*w.ur)*(w.hot?.5:1);
-function resetGuns(){[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1}))}
+function resetGuns(){hadronStop();note=null;[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1}))}
 function upgrade(k){const w=W[gun];const price=COST*(w[k]+1);if(st!=='play'||score<price||(k==='ur'&&gun===0))return;score-=price;w[k]++;snd(900,.25,'sine',.08)}
 function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-108;x<=108;x+=12)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
   else rocks.forEach(r=>r.count=Math.ceil(r.instanceMatrix.count*(.35+.65*belt.hp/belt.max)))}
@@ -73,7 +74,7 @@ function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()],kena=new
 const M1=[[0,2.09]],M2=[[-1.43,.78],[1.43,.78]],M4=[[-2.5,.17],[2.5,.17]];
 const MUZZLE=[M1,M2,[...M1,...M2],[...M2,...M4],[...M1,...M2,...M4]];
 function fire(){const w=W[gun],lines=gun===2?Math.min(2,w.p):w.p;w.cool=1/rateOf(w);
-  if(gun===3){const m=new T.Mesh(new T.RingGeometry(.92,1,48),new T.MeshBasicMaterial({color:0x66ff99,side:T.DoubleSide,transparent:true}));m.rotation.x=-Math.PI/2;m.position.copy(P.position);S.add(m);waves.push({m,r:1,dmg:dmgOf(w)*2,max:17,speed:28,seen:new Set()});snd(250,.2,'sine',.05);return}
+  if(gun===3){for(let i=0;i<Math.min(3,w.p);i++){const m=new T.Mesh(new T.RingGeometry(.955,1,96),new T.MeshBasicMaterial({color:0x66ff99,side:T.DoubleSide,transparent:true}));m.rotation.x=-Math.PI/2;m.position.copy(P.position);S.add(m);m.visible=!i;waves.push({m,r:1-i*4.5,dmg:dmgOf(w)*2,max:51,speed:45,seen:new Set()})}snd(250,.2,'sine',.05);return}
   const side=new T.Vector3(aim.z,0,-aim.x);
   for(const [x,z] of MUZZLE[lines-1]){const from=P.position.clone().addScaledVector(aim,z).addScaledVector(side,x);
     if(gun===2){laser(from);continue}
@@ -81,12 +82,24 @@ function fire(){const w=W[gun],lines=gun===2?Math.min(2,w.p):w.p;w.cool=1/rateOf
     if(gun===1){const b=B[B.length-1].m;b.material.color.set(0x44ddff);b.scale.setScalar(1.8)}}
   snd(gun===2?1500:gun?450:700,gun===2?.2:.06,'square',.015)}
 // panas: tiap tembakan menambah, turun konstan; 100 = terkunci 2 detik, lalu tembak 50% sampai turun ke 80
-const COOLING=8,HEAT=[10/12,3,14,4];
+const COOLING=8,HEAT=[10/12,3,14,4,0];
+// hadron: tahan untuk charge 1-10, lepas untuk menembak; damage per detik kuadratik, 100% di 10
+function hadronStop(){if(had.m)S.remove(had.m);had={c:0,n:0,left:0,dur:0,m:null}}
+function hadron(dt,trig){const w=W[4];
+  if(had.left<=0){if(gun!==4){had.c=0;return}if(trig){had.c=Math.min(10,had.c+dt*rateOf(w));return}
+    const n=Math.floor(had.c);had.c=0;if(n<1)return;had.n=n;had.left=had.dur=n>=6?3:1;
+    had.m=new T.Mesh(new T.BoxGeometry(1,.3,1),new T.MeshBasicMaterial({color:0x8a2be2,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false}));
+    const core=had.m.clone();core.material=had.m.material.clone();core.material.color.set(0xeeccff);core.scale.set(.35,1.2,1);had.m.add(core);S.add(had.m);snd(70,had.dur,'sawtooth',.1)}
+  had.left-=dt;if(had.left<=0)return hadronStop();
+  const v=aim.clone().setY(0).normalize(),o=P.position,width=.6+had.n*.3,dmg=HDPS*(had.n/10)**2*dmgOf(w)*(1+.1*(w.p-1))*dt;let len=200;
+  if(belt&&belt.hp>0&&v.z>0){const t=(belt.z+curve(o.x)-3-o.z)/v.z;if(t>0&&t<len){len=t;hitBelt(dmg)}}
+  had.m.position.copy(o).addScaledVector(v,len/2);had.m.rotation.y=Math.atan2(v.x,v.z);had.m.scale.set(width,1,len);
+  for(const e of [...E]){const d=e.m.position.clone().sub(o),a=d.x*v.x+d.z*v.z;if(a>0&&a<len&&Math.abs(d.x*v.z-d.z*v.x)<width/2+1.2)hitFoe(e,dmg)}}
 function guns(dt){const trig=mouse.down||keys.KeyJ;
   W.forEach(w=>{w.cool-=dt;if(w.lock>0){w.lock-=dt;return}w.heat=Math.max(0,w.heat-COOLING*dt);if(w.hot&&w.heat<=80)w.hot=false});
-  const w=W[gun];
-  if(trig&&w.cool<=0&&!(w.lock>0)){fire();if(!w.hot){w.heat+=HEAT[gun];if(w.heat>=100){w.heat=100;w.hot=true;w.lock=2;snd(120,.5,'sawtooth',.1)}}}
-  for(const v of [...waves]){v.r+=v.speed*dt;v.m.scale.setScalar(v.r);v.m.material.opacity=1-v.r/(v.max+1);
+  hadron(dt,trig);const w=W[gun];
+  if(gun!==4&&trig&&w.cool<=0&&!(w.lock>0)){fire();if(!w.hot){w.heat+=HEAT[gun];if(w.heat>=100){w.heat=100;w.hot=true;w.lock=2;snd(120,.5,'sawtooth',.1)}}}
+  for(const v of [...waves]){v.r+=v.speed*dt;v.m.visible=v.r>0;v.m.scale.setScalar(Math.max(.01,v.r));v.m.material.opacity=1-v.r/(v.max+1);
     const at=d=>v.dmg*Math.max(.1,1-d/v.max);
     for(const e of [...E]){const d=flat(v.m.position,e.m.position);if(!v.seen.has(e)&&d<v.r){v.seen.add(e);hitFoe(e,at(d))}}
     if(star.visible&&flat(v.m.position,star.position)<v.r)star.userData.hit=v.seen.has(star)?star.userData.hit:(v.seen.add(star),time);
@@ -103,7 +116,7 @@ function schedule(){queue=[];for(const k in WAVE){const {n,c}=WAVE[k],area=c.sli
   queue.sort((a,b)=>a.t-b.t)}
 function ring(p,c){const m=new T.Mesh(new T.RingGeometry(.92,1,48),new T.MeshBasicMaterial({color:c,side:T.DoubleSide,transparent:true}));m.rotation.x=-Math.PI/2;m.position.copy(p);S.add(m);return m}
 // survival memakai stok dari market; campaign level 1 masih beli langsung
-function item(k){const stock=mode==='survival';if(st!=='play'||(stock?!bag[k]:score<ITEM[k]))return;const pay=()=>stock?bag[k]--:pay();
+function item(k){const stock=mode==='survival';if(st!=='play')return;if(stock?!bag[k]:score<ITEM[k]){note={t:stock?'Stok habis, beli di market':`POINT kurang (butuh ${ITEM[k]})`,until:time+2};return}const pay=()=>stock?bag[k]--:score-=ITEM[k];
   if(k==='grb'){pay();waves.push({m:ring(P.position,0xffffff),r:1,dmg:60,max:45,speed:40,seen:new Set()});snd(80,1,'sawtooth',.15);return}
   ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());if(!h||lens)return;pay();
   const m=new T.Mesh(new T.SphereGeometry(1.2,20,12),new T.MeshBasicMaterial({color:0}));m.add(ring(new T.Vector3(),0xaa66ff));m.children[0].scale.setScalar(1.8);S.add(m);m.position.copy(h);lens={m,life:6};snd(60,.8,'sine',.15)}
@@ -168,7 +181,7 @@ onkeydown=e=>{keys[e.code]=true;
   if(st==='cine'){if(e.code==='Enter')cine.t=99}else if(e.code==='Enter'&&st!=='play')start();
   else if(e.code==='KeyP'&&(st==='play'||st==='pause')){st=st==='play'?'pause':'play';show(st==='pause'?'JEDA\nTekan P':'')}
   if(e.code==='Space')missile();
-  if(/^Digit[1-4]$/.test(e.code))gun=+e.code[5]-1;
+  if(/^Digit[1-5]$/.test(e.code))gun=+e.code[5]-1;
   if(e.code==='KeyE')item('lens');if(e.code==='KeyQ')item('grb');
   if(e.code==='KeyZ')upgrade('ud');if(e.code==='KeyX')upgrade('ur')};
 onkeyup=e=>keys[e.code]=false;
@@ -231,7 +244,9 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(fight&&!belt.newStar){belt.newStar=true;star.userData={}}
   if(star.userData.dead)star.visible=false;
   if(lens){const q=lens.m.position;lens.life-=dt;lens.m.rotation.y+=4*dt;
-    for(const e of [...E])if(flat(q,e.m.position)<2)kill(e);
+    for(const e of [...E]){const m=e.m.position,d=flat(q,m);if(d<3.5){kill(e);continue}
+      if(d<45){const f=(14+50*(1-d/45)**2)*dt/d,x=q.x-m.x,z=q.z-m.z;m.x+=(x-z*.7)*f;m.z+=(z+x*.7)*f;e.m.rotation.z+=8*dt*(1-d/45)}}
+    lens.m.children[0].scale.setScalar(1.8+(time*2%1)*-.6+2.5*(1-time*1.3%1));
     if(star.visible&&flat(q,star.position)<CFG.star+1.2){star.userData.dead=true;star.visible=false;score+=2000;boom(star.position,60)}
     if(lens.life<0){S.remove(lens.m);lens=null}}
   hole.scale.setScalar(CFG.hole);star.scale.setScalar(CFG.star);
@@ -260,7 +275,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<e.rad);if(e){hit=true;hitFoe(e,b.dmg)}}
     if(hit||b.life<0){S.remove(b.m);B.splice(B.indexOf(b),1)}}
   for(const u of [...U]){u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<2.5;
-    if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(5,W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
+    if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(gun===3?3:5,W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
     if(got||u.m.position.z<-90){S.remove(u.m);U.splice(U.indexOf(u),1)}}
   for(const f of [...FX]){f.life-=dt;f.m.position.addScaledVector(f.vel,dt);if(f.life<0){S.remove(f.m);FX.splice(FX.indexOf(f),1)}}
 }
