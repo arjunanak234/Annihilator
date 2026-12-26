@@ -58,7 +58,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), aim=new T.Vector3(0,0,1);
 const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15},{n:'Hadron Canon',d:1,r:1,o:0}];
 let gun=0,waves=[],beams=[];const COST=200;
 const dmgOf=w=>w.d*(1+.05*w.ud), rateOf=w=>w.r*(1+.05*w.ur)*(w.hot?.5:1);
-let netron=[];const MAXI=[5,5,3,3,1]; // instances maksimal per senjata
+let netron=[];const MAXI=[5,5,3,3,2]; // instances maksimal per senjata
 function resetGuns(){hadronStop();note=null;[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1,base:1,own:w===W[0]}))}
 function upgrade(k){if(mode==='survival')return;const w=W[gun];const price=COST*(w[k]+1);if(st!=='play'||score<price||(k==='ur'&&gun===0))return;score-=price;w[k]++;snd(900,.25,'sine',.08)}
 function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-108;x<=108;x+=12)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
@@ -89,14 +89,22 @@ function fire(){const w=W[gun],lines=Math.min(MAXI[gun],w.p);w.cool=1/rateOf(w);
 // panas: tiap tembakan menambah, turun konstan; 100 = terkunci 2 detik, lalu tembak 50% sampai turun ke 80
 const COOLING=8,HEAT=[10/12,3,14,4,0];
 // hadron: tahan untuk charge 1-10, lepas untuk menembak; damage per detik kuadratik, 100% di 10
-function hadronStop(){if(had.m)S.remove(had.m);had={c:0,n:0,left:0,dur:0,m:null}}
+// bola energi di depan moncong: 4 tahap saat charge, mengecil saat menembak (selalu lebih besar dari lebar laser penuh 3.6)
+var orbGeo=new T.SphereGeometry(.5,16,10),orbs=[0,1].map(()=>{const m=new T.Mesh(orbGeo,new T.MeshBasicMaterial({color:0x8a2be2,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}));m.visible=false;S.add(m);return m});
+const moncong=lv=>(lv===2?M2:M1).map(([x,z])=>[P.position.clone().addScaledVector(new T.Vector3(aim.z,0,-aim.x),x).addScaledVector(aim,z),x]);
+const ukuran=c=>c>=10?7:c>=6?5.8:c>=3?5:4.2;
+function hadronOrbs(){const aktif=had.left>0,on=aktif||gun===4&&had.c>0,lv=aktif?had.lv:Math.min(2,W[4].p),pos=on?moncong(lv):[];
+  const d=aktif?4.2+(ukuran(had.n)-4.2)*had.left/had.dur:ukuran(had.c);
+  orbs.forEach((m,i)=>{m.visible=!!pos[i];if(pos[i]){m.position.copy(pos[i][0]).addScaledVector(aim,d*.35);m.scale.setScalar(d*(1+.04*Math.sin(time*20)))}})}
+function hadronStop(){if(had.m)S.remove(had.m);if(typeof orbs!=='undefined')orbs.forEach(m=>m.visible=false);had={c:0,n:0,left:0,dur:0,m:null}}
 function hadron(dt,trig){const w=W[4];
   if(had.left<=0){if(gun!==4){had.c=0;return}if(trig){had.c=Math.min(10,had.c+dt*rateOf(w));return}
-    const n=Math.floor(had.c);had.c=0;if(n<1)return;had.n=n;had.left=had.dur=n>=6?3:1;
-    had.m=new T.Group();for(const [c,op] of [[0x8a2be2,.75],[0xeeccff,.8]])had.m.add(new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:c,side:T.DoubleSide,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false})));
+    const n=Math.floor(had.c);had.c=0;if(n<1)return;had.n=n;had.lv=Math.min(2,w.p);had.left=had.dur=n>=6?3:1;
+    had.m=new T.Group();for(let b=0;b<had.lv;b++)for(const [c,op] of [[0x8a2be2,.75],[0xeeccff,.8]])had.m.add(new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:c,side:T.DoubleSide,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false})));
     had.m.children.forEach(m=>m.frustumCulled=false);S.add(had.m);snd(70,had.dur,'sawtooth',.1)}
   had.left-=dt;if(had.left<=0)return hadronStop();
-  const v=aim.clone().setY(0).normalize(),q=P.position.clone(),pts=[q.clone()],width=.6+had.n*.3,dmg=HDPS*(had.n/10)**2*dmgOf(w)*(1+.1*(w.p-1))*dt,kena=new Set();
+  const width=.6+had.n*.3,dmg=HDPS*(had.n/10)**2*dmgOf(w)*dt;
+  moncong(had.lv).forEach(([asal],b)=>{const v=aim.clone().setY(0).normalize(),q=asal.clone(),pts=[q.clone()],kena=new Set();
   // dibelokkan black hole, berhenti di intinya atau di neutron star (sama seperti laser)
   for(let i=0;i<300;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
     if(lens){pull(q,v,lens.m.position,.25,1);v.normalize()}
@@ -105,14 +113,14 @@ function hadron(dt,trig){const w=W[4];
     if(star.visible&&flat(q,star.position)<CFG.star){star.userData.hit=time;break}
     if(belt&&belt.hp>0&&q.z>belt.z+curve(q.x)-3&&Math.abs(q.x)<150){hitBelt(dmg);break}
     for(const e of E)if(flat(q,e.m.position)<width/2+1.2)kena.add(e)}
-  had.m.children.forEach((m,k)=>{const half=width*(k?.18:.5),a=[];
+  had.m.children.slice(b*2,b*2+2).forEach((m,k)=>{const half=width*(k?.18:.5),a=[];
     const sisi=(n,s)=>{const d=pts[Math.min(n+1,pts.length-1)].clone().sub(pts[Math.max(n-1,0)]).setY(0).normalize();return pts[n].clone().add(new T.Vector3(d.z*s,k*.1,-d.x*s))};
     for(let n=0;n<pts.length-1;n++){const l=sisi(n,half),r=sisi(n,-half),l2=sisi(n+1,half),r2=sisi(n+1,-half);a.push(l,r,l2,r,r2,l2)}
     m.geometry.dispose();m.geometry=new T.BufferGeometry().setFromPoints(a)});
-  for(const e of kena)hitFoe(e,dmg)}
+  for(const e of kena)hitFoe(e,dmg)})}
 function guns(dt){const trig=mouse.down||keys.KeyJ;
   W.forEach(w=>{w.cool-=dt;if(w.lock>0){w.lock-=dt;return}w.heat=Math.max(0,w.heat-COOLING*dt);if(w.hot&&w.heat<=80)w.hot=false});
-  hadron(dt,trig);const w=W[gun];
+  hadron(dt,trig);hadronOrbs();const w=W[gun];
   if(gun!==4&&trig&&w.cool<=0&&!(w.lock>0)){fire();if(!w.hot){w.heat+=HEAT[gun];if(w.heat>=100){w.heat=100;w.hot=true;w.lock=2;snd(120,.5,'sawtooth',.1)}}}
   for(const v of [...waves]){v.r+=v.speed*dt;v.m.visible=v.r>0;v.m.scale.setScalar(Math.max(.01,v.r));v.m.material.opacity=1-v.r/(v.max+1);
     const at=d=>v.dmg*Math.max(.1,1-d/v.max);
