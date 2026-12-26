@@ -58,7 +58,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), aim=new T.Vector3(0,0,1);
 const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15},{n:'Hadron Canon',d:1,r:1,o:0},{n:'Arc Tempest',d:1,r:10,o:0}];
 let gun=0,waves=[],beams=[];const COST=200;
 const dmgOf=w=>w.d*(1+.05*w.ud), rateOf=w=>w.r*(1+.05*w.ur)*(w.hot?.5:1);
-let netron=[];const MAXI=[5,5,3,3,2,3]; // instances maksimal per senjata
+let netron=[];const MAXI=[5,5,3,3,2,5]; // instances maksimal per senjata
 function resetGuns(){hadronStop();note=null;[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1,base:1,own:w===W[0]}))}
 function upgrade(k){if(mode==='survival')return;const w=W[gun];const price=COST*(w[k]+1);if(st!=='play'||score<price||(k==='ur'&&gun===0))return;score-=price;w[k]++;snd(900,.25,'sine',.08)}
 function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-108;x<=108;x+=12)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
@@ -78,16 +78,17 @@ function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()],kena=new
 // titik laras [x samping, z depan] dalam meter, sesuai model player.glb
 const M1=[[0,2.09]],M2=[[-1.43,.78],[1.43,.78]],M4=[[-2.5,.17],[2.5,.17]];
 const MUZZLE=[M1,M2,[...M1,...M2],[...M2,...M4],[...M1,...M2,...M4]];
-// Arc Tempest: petir otomatis di kipas depan. Total damage dibagi rata, jadi makin sedikit target makin sakit
-var kilat=null;const JANGKAU=51,KIPAS=.6,DPS_ARC=30;
+// Arc Tempest: petir otomatis di kipas depan. Tiap target dapat damage setara Gamma Wave (instances sama, maks 3)
+// ditambah bonus 24/detik yang dibagi rata, jadi makin sedikit target makin sakit. Jangkauan +20% per instances
+var kilat=null;const JANGKAU=51,KIPAS=.6,BONUS_ARC=24;
 function petir(a,z,titik,tebal){let p=a;const n=7;for(let i=1;i<=n;i++){const q=a.clone().lerp(z,i/n);if(i<n){q.x+=(Math.random()-.5)*3;q.z+=(Math.random()-.5)*3}
     const d=q.clone().sub(p),s=new T.Vector3(d.z,0,-d.x).setLength(tebal);titik.push(p.clone().add(s),p.clone().sub(s),q.clone().add(s),p.clone().sub(s),q.clone().sub(s),q.clone().add(s));p=q}}
 function zap(){const w=W[5],lv=Math.min(MAXI[5],w.p),dari=P.position.clone().addScaledVector(aim,2.2),titik=[];
-  const jarak=e=>Math.max(0,flat(P.position,e.m.position)-e.rad);
-  const kena=E.filter(e=>{const d=e.m.position.clone().sub(P.position).setY(0);return jarak(e)<JANGKAU&&d.angleTo(aim)<KIPAS+Math.atan2(e.rad,d.length())}).sort((a,b)=>jarak(a)-jarak(b)).slice(0,2+lv);
-  const dmg=DPS_ARC/rateOf({...w,ur:0,hot:false})*dmgOf(w)*(1+.2*(lv-1))/Math.max(1,kena.length);
-  for(const e of kena){petir(dari,e.m.position.clone(),titik,.22);petir(dari,e.m.position.clone(),titik,.07);hitFoe(e,dmg*Math.max(.1,1-jarak(e)/JANGKAU))}
-  if(!kena.length&&belt&&belt.hp>0){const d=belt.z+curve(P.position.x)-P.position.z;if(d>0&&d<JANGKAU&&aim.z>.8)hitBelt(dmg*Math.max(.1,1-d/JANGKAU))}
+  const jauh=JANGKAU*(1+.2*lv),jarak=e=>Math.max(0,flat(P.position,e.m.position)-e.rad);
+  const kena=E.filter(e=>{const d=e.m.position.clone().sub(P.position).setY(0);return jarak(e)<jauh&&d.angleTo(aim)<KIPAS+Math.atan2(e.rad,d.length())}).sort((a,b)=>jarak(a)-jarak(b)).slice(0,2+2*lv);
+  const dmg=(6*Math.min(3,lv)+BONUS_ARC/Math.max(1,kena.length))/rateOf({...w,ur:0,hot:false})*dmgOf(w);
+  for(const e of kena){petir(dari,e.m.position.clone(),titik,.22);petir(dari,e.m.position.clone(),titik,.07);hitFoe(e,dmg*Math.max(.1,1-jarak(e)/jauh))}
+  if(!kena.length&&belt&&belt.hp>0){const d=belt.z+curve(P.position.x)-P.position.z;if(d>0&&d<jauh&&aim.z>.8)hitBelt(dmg*Math.max(.1,1-d/jauh))}
   // cabang acak: hiasan saja, tidak memberi damage
   for(let i=0;i<5;i++){const a=(Math.random()-.5)*2*KIPAS,r=8+Math.random()*30;petir(dari,dari.clone().addScaledVector(aim.clone().applyAxisAngle(new T.Vector3(0,1,0),a),r),titik,.06)}
   if(!kilat){kilat=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0x88ddff,side:T.DoubleSide,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));kilat.frustumCulled=false;S.add(kilat)}
