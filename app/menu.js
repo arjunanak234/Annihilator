@@ -20,18 +20,21 @@ const HARGA_SENJATA=[0,1000,5000,10000,15000];
 function goods(){const L=[],add=(t,k,n,cur,max,price,buy)=>L.push({t,k,n,cur,max,price,buy});
   for(const [k,n,max,h] of [['lens','Pocket Black Hole',5,500],['grb','Gamma Ray Burst',5,800],['nma','Nano Machine Armor',1,1000]])add('items',k,n,bag[k],max,()=>h,q=>bag[k]+=q);
   add('items','rk','Missile (+5)',Math.ceil(rockets/5),6,()=>300,q=>rockets+=5*q);
-  W.forEach((w,i)=>{if(!w.own)return add('items','w'+i,w.n,0,1,()=>HARGA_SENJATA[i],()=>w.own=true);
+  W.forEach((w,i)=>{if(!w.own)return add('items','w'+i,w.n,0,1,()=>HARGA_SENJATA[punya()+antre()],()=>w.own=true);
     if(MAXI[i]>1)add('upg','i'+i,w.n+' · Instances',w.base,MAXI[i],l=>1000*l,q=>{w.base+=q;w.p=Math.min(MAXI[i],Math.max(w.p+q,w.base))});
     add('upg','d'+i,w.n+' · Damage',w.ud,10,l=>200*(l+1),q=>w.ud+=q);add('upg','s'+i,w.n+' · Attack speed',w.ur,10,l=>200*(l+1),q=>w.ur+=q)});
-  add('upg','armor','Armor (-10% damage)',bag.armor,5,l=>1500*(l+1),q=>bag.armor+=q);return L}
+  add('upg','armor','Armor · -10% damage',bag.armor,5,l=>1500*(l+1),q=>bag.armor+=q);return L}
+// harga senjata mengikuti jumlah senjata yang sudah dimiliki (termasuk yang ada di keranjang)
+const punya=()=>W.filter(w=>w.own).length,antre=()=>Object.keys(cart).filter(k=>k[0]==='w'&&cart[k]).length;
 const costOf=(g,n)=>{let c=0;for(let j=0;j<n;j++)c+=g.price(g.cur+j);return c};
 function market(){st='market';mouse.down=false;for(const k in keys)keys[k]=false;checkpoint();cart={};tab='items';drawShop()}
-function drawShop(){const L=goods(),total=L.reduce((a,g)=>a+costOf(g,cart[g.k]||0),0),money=score+data.bank,y=msg.scrollTop;
+function drawShop(){const L=goods(),total=L.reduce((a,g)=>a+(g.k[0]==='w'?0:costOf(g,cart[g.k]||0)),0)+HARGA_SENJATA.slice(punya(),punya()+antre()).reduce((a,b)=>a+b,0),money=score+data.bank,y=msg.scrollTop;
   msg.innerHTML='';msg.style.display='grid';msg.className='toko';
   const el=(tag,text,to,f,off)=>{const e=document.createElement(tag);e.textContent=text;if(f){e.onclick=f;e.disabled=!!off}to.append(e);return e},box=el('div','',msg);box.id='shopbox';
   el('h2','Abandoned Space Market',box);el('div',`POINT ${score} · Accumulated ${data.bank}`,box);
   const tabs=el('div','',box);for(const [k,n] of [['items','Items'],['upg','Upgrades']])el('button',n,tabs,()=>{tab=k;drawShop()}).className=tab===k?'on':'';
-  for(const g of L.filter(g=>g.t===tab)){const q=cart[g.k]||0,row=el('div','',box),next=g.cur+q;row.className='row';el('span',g.n,row);
+  let grup='';
+  for(const g of L.filter(g=>g.t===tab)){const [kepala,anak]=tab==='upg'?g.n.split(' · '):['',g.n];if(kepala!==grup)el('h3',grup=kepala,box);const q=cart[g.k]||0,row=el('div','',box),next=g.cur+q;row.className='row';el('span',anak,row).className=kepala?'sub':'';
     el('span','■'.repeat(Math.min(g.cur,g.max))+'▣'.repeat(q)+'□'.repeat(Math.max(0,g.max-next)),row);
     el('span',next<g.max?String(g.price(next)):'MAX',row);
     el('button','−',row,()=>{cart[g.k]=q-1;drawShop()},!q);el('button','+',row,()=>{cart[g.k]=q+1;drawShop()},next>=g.max||total+g.price(next)>money)}

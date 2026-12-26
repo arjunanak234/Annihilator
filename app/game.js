@@ -89,13 +89,22 @@ function hadronStop(){if(had.m)S.remove(had.m);had={c:0,n:0,left:0,dur:0,m:null}
 function hadron(dt,trig){const w=W[4];
   if(had.left<=0){if(gun!==4){had.c=0;return}if(trig){had.c=Math.min(10,had.c+dt*rateOf(w));return}
     const n=Math.floor(had.c);had.c=0;if(n<1)return;had.n=n;had.left=had.dur=n>=6?3:1;
-    had.m=new T.Mesh(new T.BoxGeometry(1,.3,1),new T.MeshBasicMaterial({color:0x8a2be2,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false}));
-    const core=had.m.clone();core.material=had.m.material.clone();core.material.color.set(0xeeccff);core.scale.set(.35,1.2,1);had.m.add(core);S.add(had.m);snd(70,had.dur,'sawtooth',.1)}
+    had.m=new T.Group();for(const [c,op] of [[0x8a2be2,.75],[0xeeccff,.8]])had.m.add(new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:c,side:T.DoubleSide,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false})));
+    had.m.children.forEach(m=>m.frustumCulled=false);S.add(had.m);snd(70,had.dur,'sawtooth',.1)}
   had.left-=dt;if(had.left<=0)return hadronStop();
-  const v=aim.clone().setY(0).normalize(),o=P.position,width=.6+had.n*.3,dmg=HDPS*(had.n/10)**2*dmgOf(w)*(1+.1*(w.p-1))*dt;let len=200;
-  if(belt&&belt.hp>0&&v.z>0){const t=(belt.z+curve(o.x)-3-o.z)/v.z;if(t>0&&t<len){len=t;hitBelt(dmg)}}
-  had.m.position.copy(o).addScaledVector(v,len/2);had.m.rotation.y=Math.atan2(v.x,v.z);had.m.scale.set(width,1,len);
-  for(const e of [...E]){const d=e.m.position.clone().sub(o),a=d.x*v.x+d.z*v.z;if(a>0&&a<len&&Math.abs(d.x*v.z-d.z*v.x)<width/2+1.2)hitFoe(e,dmg)}}
+  const v=aim.clone().setY(0).normalize(),q=P.position.clone(),pts=[q.clone()],width=.6+had.n*.3,dmg=HDPS*(had.n/10)**2*dmgOf(w)*(1+.1*(w.p-1))*dt,kena=new Set();
+  // dibelokkan black hole, berhenti di intinya atau di neutron star (sama seperti laser)
+  for(let i=0;i<300;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
+    if(lens){pull(q,v,lens.m.position,.25,1);v.normalize()}
+    q.add(v);pts.push(q.clone());
+    if(star.visible&&flat(q,star.position)<CFG.star){star.userData.hit=time;break}
+    if(belt&&belt.hp>0&&q.z>belt.z+curve(q.x)-3&&Math.abs(q.x)<150){hitBelt(dmg);break}
+    for(const e of E)if(flat(q,e.m.position)<width/2+1.2)kena.add(e)}
+  had.m.children.forEach((m,k)=>{const half=width*(k?.18:.5),a=[];
+    const sisi=(n,s)=>{const d=pts[Math.min(n+1,pts.length-1)].clone().sub(pts[Math.max(n-1,0)]).setY(0).normalize();return pts[n].clone().add(new T.Vector3(d.z*s,k*.1,-d.x*s))};
+    for(let n=0;n<pts.length-1;n++){const l=sisi(n,half),r=sisi(n,-half),l2=sisi(n+1,half),r2=sisi(n+1,-half);a.push(l,r,l2,r,r2,l2)}
+    m.geometry.dispose();m.geometry=new T.BufferGeometry().setFromPoints(a)});
+  for(const e of kena)hitFoe(e,dmg)}
 function guns(dt){const trig=mouse.down||keys.KeyJ;
   W.forEach(w=>{w.cool-=dt;if(w.lock>0){w.lock-=dt;return}w.heat=Math.max(0,w.heat-COOLING*dt);if(w.hot&&w.heat<=80)w.hot=false});
   hadron(dt,trig);const w=W[gun];
@@ -128,7 +137,7 @@ function bar(pos,f,w){const v=pos.clone().project(C),x=(v.x+1)/2*ov.width,y=(1-v
 function bars(){if(ov.width!==innerWidth||ov.height!==innerHeight){ov.width=innerWidth;ov.height=innerHeight}ov.getContext('2d').clearRect(0,0,ov.width,ov.height);
   const seen=t=>t!==undefined&&time-t<3;
   if(P&&P.visible!==undefined&&(st==='play'||st==='pause')){const v=P.position.clone().project(C),x=(v.x+1)/2*ov.width-18,y=(1-v.y)/2*ov.height-30,k=ov.getContext('2d'),h=W[gun].heat;
-    [[hp/100,hp>50?'#3d6':hp>25?'#fc3':'#f43'],[h/100,h<50?'#3d6':h<=80?'#f90':'#f33']].forEach(([f,c],i)=>{k.fillStyle='#000a';k.fillRect(x,y+i*6,36,5);k.fillStyle=c;k.fillRect(x+1,y+i*6+1,34*Math.max(0,f),3)})}
+    [[hp/100,hp>50?'#3d6':hp>25?'#fc3':'#f43'],gun===4?[(had.left>0?had.n*had.left/had.dur:had.c)/10,'#8a2be2']:[h/100,h<50?'#3d6':h<=80?'#f90':'#f33']].forEach(([f,c],i)=>{k.fillStyle='#000a';k.fillRect(x,y+i*6,36,5);k.fillStyle=c;k.fillRect(x+1,y+i*6+1,34*Math.max(0,f),3)})}
   for(const e of E)if(seen(e.hit))bar(e.m.position,e.hp/e.max,46);
   if(star.visible&&seen(star.userData.hit))bar(star.position,1,90);
   if(belt&&belt.hp>0&&seen(belt.hit))bar(new T.Vector3(0,6,belt.z),belt.hp/belt.max,320)}
