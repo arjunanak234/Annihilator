@@ -55,7 +55,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), aim=new T.Vector3(0,0,1);
 const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15},{n:'Hadron Canon',d:1,r:1,o:0}];
 let gun=0,waves=[],beams=[];const COST=200;
 const dmgOf=w=>w.d*(1+.05*w.ud), rateOf=w=>w.r*(1+.05*w.ur)*(w.hot?.5:1);
-const MAXI=[5,5,3,3,1]; // instances maksimal per senjata
+let netron=[];const MAXI=[5,5,3,3,1]; // instances maksimal per senjata
 function resetGuns(){hadronStop();note=null;[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1,base:1,own:w===W[0]}))}
 function upgrade(k){if(mode==='survival')return;const w=W[gun];const price=COST*(w[k]+1);if(st!=='play'||score<price||(k==='ur'&&gun===0))return;score-=price;w[k]++;snd(900,.25,'sine',.08)}
 function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-108;x<=108;x+=12)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
@@ -67,6 +67,7 @@ function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()],kena=new
   for(let i=0;i<len;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
     if(lens)pull(q,v,lens.m.position,.25,1),v.normalize();
     q.add(v);pts.push(q.clone());
+    if(netron.some(s=>flat(q,s.position)<CFG.star))break;
     if(star.visible&&flat(q,star.position)<CFG.star){star.userData.hit=time;break}
     if(belt&&belt.hp>0&&q.z>belt.z+curve(q.x)-3&&Math.abs(q.x)<150){hitBelt(dmgOf(W[2]));break}
     for(const e of [...E])if(!kena.has(e)&&flat(q,e.m.position)<e.rad){kena.add(e);hitFoe(e,dmgOf(W[2]))}}
@@ -97,6 +98,7 @@ function hadron(dt,trig){const w=W[4];
   for(let i=0;i<300;i++){if(hole.visible){const d=flat(q,hole.position),range=CFG.hole*6;if(d<CFG.hole)break;if(d<range)v.add(hole.position.clone().sub(q).setY(0).setLength(CFG.pull*(1-d/range)*.01)).normalize()}
     if(lens){pull(q,v,lens.m.position,.25,1);v.normalize()}
     q.add(v);pts.push(q.clone());
+    if(netron.some(s=>flat(q,s.position)<CFG.star))break;
     if(star.visible&&flat(q,star.position)<CFG.star){star.userData.hit=time;break}
     if(belt&&belt.hp>0&&q.z>belt.z+curve(q.x)-3&&Math.abs(q.x)<150){hitBelt(dmg);break}
     for(const e of E)if(flat(q,e.m.position)<width/2+1.2)kena.add(e)}
@@ -228,7 +230,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   vel.lerp(want,1-Math.exp(-7*dt));p.addScaledVector(vel,dt);
   p.x=T.MathUtils.clamp(p.x,-105,105);p.z=T.MathUtils.clamp(p.z,-45,110);
   ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());
-  let turn=0;if(h&&flat(h,p)>.5){const d=Math.atan2(h.x-p.x,h.z-p.z)-yaw;turn=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-14*dt));yaw+=turn}
+  let turn=0;if(h&&flat(h,p)>.5){const d=Math.atan2(h.x-p.x,h.z-p.z)-yaw;turn=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-(had.left>0?8.4:14)*dt));if(had.left>0)turn=Math.max(-3*dt,Math.min(3*dt,turn));yaw+=turn}
   aim.set(Math.sin(yaw),0,Math.cos(yaw));
   // miring mengikuti gerak menyamping dan belokan
   const lat=vel.x*aim.z-vel.z*aim.x;roll+=(T.MathUtils.clamp(-lat*.025-turn/Math.max(dt,.001)*.07,-.65,.65)-roll)*(1-Math.exp(-8*dt));
@@ -254,7 +256,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(fight&&!belt.newStar){belt.newStar=true;star.userData={}}
   if(star.userData.dead)star.visible=false;
   if(lens){const q=lens.m.position;lens.life-=dt;lens.m.rotation.y+=4*dt;
-    for(const e of [...E]){const m=e.m.position,d=flat(q,m);if(d<3.5){kill(e);continue}
+    for(const e of E.filter(e=>e.n!=='boss')){const m=e.m.position,d=flat(q,m);if(d<3.5){kill(e);continue}
       if(d<45){const f=(14+50*(1-d/45)**2)*dt/d,x=q.x-m.x,z=q.z-m.z;m.x+=(x-z*.7)*f;m.z+=(z+x*.7)*f;e.m.rotation.z+=8*dt*(1-d/45)}}
     lens.m.children[0].scale.setScalar(1.8+(time*2%1)*-.6+2.5*(1-time*1.3%1));
     if(star.visible&&flat(q,star.position)<CFG.star+1.2){star.userData.dead=true;star.visible=false;score+=2000;boom(star.position,60)}
@@ -267,7 +269,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(goal){goal.position.z=Math.max(8,goal.position.z-8*dt);if(goal.position.z<=8&&flat(p,dockPos(goal))<9){[...E,...B,...U].forEach(o=>S.remove(o.m));E=[];B=[];U=[];hole.visible=star.visible=false;if(lens){S.remove(lens.m);lens=null}startCine(false,goal)}}
   home.position.z-=speed*dt;planet.position.z-=speed*.08*dt;hole.position.z-=speed*.12*dt;hole.rotation.y+=dt;
   for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-200)l.position.z=0}
-  for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n==='fighter';e.t+=dt;e.cool-=dt;
+  for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n==='fighter';if(e.n==='boss')continue;e.t+=dt;e.cool-=dt;
     if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:30,go=far>keep?(e.pirate?17:12):far<keep-5?-8:0;
       q.addScaledVector(to,go*dt);q.x+=to.z*e.side*6*dt;q.z-=to.x*e.side*6*dt;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt;e.m.rotation.x+=dt*.5;e.m.rotation.y+=dt*.3}
     const d=p.clone().sub(q);

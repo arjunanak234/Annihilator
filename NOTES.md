@@ -16,6 +16,7 @@ Kalau catatan ini beda dengan kode, kode yang benar. Perbarui file ini tiap ada 
 - Armor Upgrade mengurangi damage. Harga upgrade (armor dan senjata) naik per level.
 - ASM (survival): fast travel, masuk dock, belanja, platform + pesawat berputar, keluar. Survival hanya tersimpan di market, tanpa jeda `P`. Model diskalakan 57x (`app/shop.js`).
 - Toko: tab Items dan Upgrades, beli lewat keranjang + Konfirmasi (tidak bisa dibatalkan setelahnya). Survival mulai hanya dengan Machine Gun; upgrade hanya di toko. Harga senjata mengikuti jumlah yang dimiliki (punya 1: 1000, 2: 5000, 3: 10000, 4: 15000), karena banyak senjata berarti bisa menghindari overheat. Hadron kena tarikan black hole dan terhenti neutron star; bar charge-nya menggantikan bar panas di atas pesawat. Instances maks: MG 5, Plasma 5, Laser 3 (moncong 1, lalu 4+5, lalu 1+4+5), GRW 3, Hadron 1.
+- Survival (`app/survival.js`): boss tiap 5 menit, lalu market mendekat dari kiri/kanan. Musuh +10% per menit (compound), berhenti saat boss. Neutron star +1 per 10 menit (maks 5), black hole makin kuat. Boss 1 kapal induk: gun, 6 missile (CD 10), kurungan hadron (CD 30, 5 detik), GRB bila didekati. `PORTS` masih sementara, menunggu koordinat dari pemilik. Turn rate dibatasi saat Hadron menembak.
 - Panas: turun konstan 8/detik; di 100 terkunci 2 detik, lalu tembak 50% sampai 80. Nilai panas per senjata ada di `HEAT` (game.js).
 - Biji kuning hanya menaikkan senjata yang sedang dipakai.
 - Laser tembus. Hadron: charge 1-10 lalu lepas, damage kuadratik, bertahan 1 detik (1-5) atau 3 detik (6-10).

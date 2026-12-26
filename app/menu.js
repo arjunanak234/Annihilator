@@ -56,8 +56,7 @@ end=t=>{st='over';const got=Math.floor(score/10);data.bank+=got;data.slots=data.
   menu(`${t}\nScore ${score} · Terbaik ${best}\nPOINT Accumulated +${got} (total ${data.bank})`,[['New Game',modes],['Menu',main]])};
 // survival: musuh terus datang, market di awal dan tiap 5 menit
 const step=update;
-update=dt=>{if(mode==='survival'){if(time>=nextShop){nextShop+=300;return shop.enter()}
-    if(queue.length<10){for(let i=0;i<30+time/10;i++)queue.push({k:Math.random()<.45?'fighter':'debris',t:time+Math.random()*30});queue.sort((a,b)=>a.t-b.t)}}
+update=dt=>{if(mode==='survival'){if(queue.length<10){for(let i=0;i<30+time/10;i++)queue.push({k:Math.random()<.45?'fighter':'debris',t:time+Math.random()*30});queue.sort((a,b)=>a.t-b.t)}}
   step(dt)};
 function pause(){st='pause';checkpoint();menu(mode==='survival'?'KELUAR?\nProgres sejak market terakhir hilang':'JEDA',[['Lanjut',unpause],[mode==='survival'?'Keluar ke menu':'Simpan & ke menu',main]])}
 function unpause(){st='play';show('')}
@@ -94,7 +93,8 @@ setInterval(()=>{let h='';
     <div class="pt">POINT ${score}</div>${gun===4?`<div style="gap:4px">${Array.from({length:10},(_,i)=>`<i style="width:13px;height:13px;border-radius:50%;border:1px solid #c9f;background:${i<Math.ceil(had.left>0?had.n*had.left/had.dur:Math.floor(had.c))?'#4b0082':'transparent'}"></i>`).join('')}</div>`:''}
     <small>${mode==='survival'?'':`Upgrade dmg ${price('ud')}${gun?` · speed ${price('ur')}`:''}`}${bag.armor?` · Armor Lv${bag.armor}`:''}</small>`}
   if(h!==shown)hud.innerHTML=shown=h;
-  const t=note&&time<note.until?note.t:st==='play'&&belt&&belt.hp>0?`SABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:'';if(warn.textContent!==t)warn.textContent=t},100);
+  const jam=mode==='survival'&&['play','pause'].includes(st)?`${String(Math.floor((bag.clock||0)/60)).padStart(2,'0')}:${String(Math.floor((bag.clock||0)%60)).padStart(2,'0')}  ·  musuh ×${(1.1**Math.floor((bag.clock||0)/60)).toFixed(2)}   `:'';
+  const t=jam+(note&&time<note.until?note.t:st==='play'&&belt&&belt.hp>0?`SABUK ASTEROID ${Math.ceil(belt.hp/belt.max*100)}% - HANCURKAN!`:'');if(warn.textContent!==t)warn.textContent=t},100);
 const warn=document.body.appendChild(Object.assign(document.createElement('div'),{id:'warn'}));
 addEventListener('beforeunload',checkpoint);setInterval(()=>{if(st==='play')checkpoint()},5000);
 main();
