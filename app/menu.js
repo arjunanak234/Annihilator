@@ -1,6 +1,6 @@
 // menu, keybind, simpan terenkripsi, continue
 const simpan=window.store||{mem:{},load(){return this.mem.d||null},save(s){this.mem.d=s}};
-const ACT={KeyW:'Maju',KeyS:'Mundur',KeyA:'Kiri',KeyD:'Kanan',ShiftLeft:'Booster',KeyJ:'Tembak',Space:'Rudal',KeyE:'Pakai item',KeyQ:'Ganti item (BH/GRB)',KeyZ:'Upgrade damage',KeyX:'Upgrade kecepatan',KeyP:'Jeda',KeyR:'Next weapon',KeyF:'Previous weapon',Digit1:'Senjata 1',Digit2:'Senjata 2',Digit3:'Senjata 3',Digit4:'Senjata 4',Digit5:'Senjata 5'};
+const ACT={KeyW:'Maju',KeyS:'Mundur',KeyA:'Kiri',KeyD:'Kanan',ShiftLeft:'Booster',KeyJ:'Tembak',Space:'Rudal',KeyE:'Pakai item',KeyQ:'Ganti item (BH/GRB)',KeyZ:'Upgrade damage',KeyX:'Upgrade kecepatan',KeyP:'Jeda',KeyR:'Next weapon',KeyF:'Previous weapon',Digit1:'Senjata 1',Digit2:'Senjata 2',Digit3:'Senjata 3',Digit4:'Senjata 4',Digit5:'Senjata 5',Digit6:'Senjata 6'};
 let data={bind:{},vol:1,scores:[],slots:[],bank:0};try{data={...data,...JSON.parse(simpan.load()||'{}')}}catch{}
 if(data.save)data.slots.push({id:1,ts:1,mode:'campaign',...data.save});delete data.save;
 let slot=0;
@@ -16,7 +16,7 @@ function modes(){menu(`NEW GAME\nPOINT Accumulated: ${data.bank}`,[['Campaign',(
 function loads(){const img='player.png';menu('LOAD GAME'+(data.slots.length?'':'\nBelum ada'),[...latest().map(v=>[` ${v.mode==='survival'?'Survival':'Campaign'} · POINT ${v.score} · Black hole ×${v.bag?.lens||0} · GRB ×${v.bag?.grb||0} · NMA ×${v.bag?.nma||0} · Armor Lv${v.bag?.armor||0}`,()=>resume(v),img]),['Kembali',main]])}
 // toko: (+)/(-) mengisi keranjang, baru terbeli saat Konfirmasi
 let tab='items',cart={};
-const HARGA_SENJATA=[0,1000,5000,10000,15000];
+const HARGA_SENJATA=[0,1000,5000,10000,15000,20000];
 function goods(){const L=[],add=(t,k,n,cur,max,price,buy)=>L.push({t,k,n,cur,max,price,buy});
   for(const [k,n,max,h] of [['lens','Pocket Black Hole',5,500],['grb','Gamma Ray Burst',5,800],['nma','Nano Machine Armor',1,1000]])add('items',k,n,bag[k],max,()=>h,q=>bag[k]+=q);
   add('items','rk','Missile (+5)',Math.ceil(rockets/5),6,()=>300,q=>rockets+=5*q);
@@ -82,6 +82,7 @@ const ICON={nma:svg('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill
   gun1:svg('<circle cx="12" cy="12" r="6" fill="#4df"/><circle cx="12" cy="12" r="10" fill="none" stroke="#4df" stroke-width="2" stroke-dasharray="5 4"/>'),
   gun2:svg('<path d="M2 11h20v2H2z" fill="#f4f"/><circle cx="4" cy="12" r="3" fill="#fff"/>'),
   gun3:svg('<path d="M12 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6M12 5a7 7 0 1 1 0 14 7 7 0 1 1 0-14M12 1a11 11 0 1 1 0 22 11 11 0 1 1 0-22" fill="none" stroke="#6f9" stroke-width="1.5"/>'),
+  gun5:svg('<path d="M13 1L4 14h6l-2 9 12-14h-7z" fill="#8df" stroke="#fff"/>'),
   gun4:svg('<circle cx="12" cy="12" r="10" fill="#4b0082" stroke="#d9f" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#eef"/>'),
   rocket:svg('<path d="M12 2c4 4 4 9 3 14H9C8 11 8 6 12 2zM9 13l-4 7 4-2zm6 0l4 7-4-2z" fill="#5af"/>')};
 const eq=()=>bag.eq||'lens',swapItem=()=>bag.eq=eq()==='lens'?'grb':'lens';

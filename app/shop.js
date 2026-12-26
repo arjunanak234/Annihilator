@@ -14,10 +14,15 @@ const shop=(()=>{const K=57; // skala model: bukaan pintu kira-kira 3x lebar pes
       model.traverse(o=>{if(o.isMesh){o.material.side=T.DoubleSide;if(o.material.userData.boost)o.material.emissive.set(0)}});
       mixer=new T.AnimationMixer(model);for(const c of model.animations||[]){if(c.name.startsWith('dock_platform'))continue;const a=mixer.clipAction(c).play();if(c.name.startsWith('door_')){a.paused=true;doors.push(a)}}
       const pad=model.getObjectByName('dock_platform');pivot=new T.Group();model.add(pivot);
-      if(pad){model.updateMatrixWorld(true);const c=model.worldToLocal(new T.Box3().setFromObject(pad).getCenter(v(0,0,0)));pivot.position.set(c.x,0,c.z);pivot.attach(pad);PAD.x=CAM.x=c.x*K;PAD.z=c.z*K;spot.position.set(PAD.x+7,PAD.y+13,PAD.z-5);spot.target.position.copy(PAD)
+      if(pad){model.updateMatrixWorld(true);const c=model.worldToLocal(new T.Box3().setFromObject(pad).getCenter(v(0,0,0)));pivot.position.set(c.x,0,c.z);pivot.attach(pad);PAD.x=CAM.x=c.x*K;PAD.z=c.z*K;padTop=(pad.geometry?(pad.geometry.computeBoundingBox(),pad.geometry.boundingBox.clone().applyMatrix4(pad.matrixWorld)):new T.Box3().setFromObject(pad)).max.y;spot.position.set(PAD.x+7,PAD.y+13,PAD.z-5);spot.target.position.copy(PAD)
         pad.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}})}
       model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})}
-    if(ship)sc.remove(ship);ship=build('player');ship.traverse(o=>{if(o.isMesh)o.castShadow=true});ship.rotation.order='YXZ';sc.add(ship)}
+    if(ship)sc.remove(ship);ship=build('player');ship.traverse(o=>{if(o.isMesh)o.castShadow=true});ship.rotation.order='YXZ';sc.add(ship);
+    // bagian bawah pesawat menempel di permukaan platform saat diam
+    if(padTop!==null){ship.updateMatrixWorld(true);PAD.y=padTop-new T.Box3().setFromObject(ship).min.y}
+    api=exhaust.clone(true);api.position.set(0,0,0);api.rotation.set(0,0,0);api.visible=true;ship.add(api)}
+  let api,padTop=null;
+  const nyala=k=>api.children.forEach(m=>{m.visible=!m.userData.booster;m.scale.z=m.userData.len*k*(.85+Math.random()*.3)});
   const door=k=>doors.forEach(a=>a.time=k*a.getClip().duration*.999);
   // putar 1,5x sambil naik 0,036 satuan model; animasi 'dock_platform' di .glb belum dipakai
   function platform(k){const up=ease(k,0,1)*.036*K,a=ease(k,0,1)*Math.PI*3;pivot.position.y=up/K;pivot.rotation.y=a;return[up,a]}
@@ -36,6 +41,7 @@ const shop=(()=>{const K=57; // skala model: bukaan pintu kira-kira 3x lebar pes
     else if(phase==='out'){const [up,a]=platform(Math.min(1,t/3)),TOP=PAD.clone().setY(PAD.y+up);ship.rotation.y=a;
       door(ease(t,3,4.3)-ease(t,7,8));if(t<4.5){ship.position.copy(TOP);look(CAM,PAD)}else{ship.position.lerpVectors(TOP,DOOR,ease(t,4.5,5.5));if(t>5.5)ship.position.lerpVectors(DOOR,FAR,ease(t,5.5,7.5));look(v(20,134,-75),DOOR)}
       fade.style.opacity=(t-8)*1.5;if(t>9){on=false;phase=null;inv=3;unpause();fade.style.opacity=0}}
+    if(phase==='in')nyala(1-.6*ease(t,3.8,5));else if(phase==='out')nyala(t<4.5?.4:1.4);else nyala(.4);
     mixer.update(dt)}
   requestAnimationFrame(frame);
   const render=R.render.bind(R);R.render=(s,c)=>on?render(sc,cam):render(s,c);
