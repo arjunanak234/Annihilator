@@ -55,8 +55,9 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), aim=new T.Vector3(0,0,1);
 const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15},{n:'Hadron Canon',d:1,r:1,o:0}];
 let gun=0,waves=[],beams=[];const COST=200;
 const dmgOf=w=>w.d*(1+.05*w.ud), rateOf=w=>w.r*(1+.05*w.ur)*(w.hot?.5:1);
-function resetGuns(){hadronStop();note=null;[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1}))}
-function upgrade(k){const w=W[gun];const price=COST*(w[k]+1);if(st!=='play'||score<price||(k==='ur'&&gun===0))return;score-=price;w[k]++;snd(900,.25,'sine',.08)}
+const MAXI=[5,5,3,3,1]; // instances maksimal per senjata
+function resetGuns(){hadronStop();note=null;[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1,base:1,own:w===W[0]}))}
+function upgrade(k){if(mode==='survival')return;const w=W[gun];const price=COST*(w[k]+1);if(st!=='play'||score<price||(k==='ur'&&gun===0))return;score-=price;w[k]++;snd(900,.25,'sine',.08)}
 function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-108;x<=108;x+=12)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
   else rocks.forEach(r=>r.count=Math.ceil(r.instanceMatrix.count*(.35+.65*belt.hp/belt.max)))}
 function hitFoe(e,d){e.hp-=d;e.hit=time;if(e.hp<=0&&E.includes(e))kill(e)}
@@ -73,10 +74,10 @@ function laser(from){const q=from.clone(),v=aim.clone(),pts=[q.clone()],kena=new
 // titik laras [x samping, z depan] dalam meter, sesuai model player.glb
 const M1=[[0,2.09]],M2=[[-1.43,.78],[1.43,.78]],M4=[[-2.5,.17],[2.5,.17]];
 const MUZZLE=[M1,M2,[...M1,...M2],[...M2,...M4],[...M1,...M2,...M4]];
-function fire(){const w=W[gun],lines=gun===2?Math.min(2,w.p):w.p;w.cool=1/rateOf(w);
+function fire(){const w=W[gun],lines=Math.min(MAXI[gun],w.p);w.cool=1/rateOf(w);
   if(gun===3){for(let i=0;i<Math.min(3,w.p);i++){const m=new T.Mesh(new T.RingGeometry(.955,1,96),new T.MeshBasicMaterial({color:0x66ff99,side:T.DoubleSide,transparent:true}));m.rotation.x=-Math.PI/2;m.position.copy(P.position);S.add(m);m.visible=!i;waves.push({m,r:1-i*4.5,dmg:dmgOf(w)*2,max:51,speed:45,seen:new Set()})}snd(250,.2,'sine',.05);return}
   const side=new T.Vector3(aim.z,0,-aim.x);
-  for(const [x,z] of MUZZLE[lines-1]){const from=P.position.clone().addScaledVector(aim,z).addScaledVector(side,x);
+  for(const [x,z] of gun===2?[M1,M4,[...M1,...M4]][lines-1]:MUZZLE[lines-1]){const from=P.position.clone().addScaledVector(aim,z).addScaledVector(side,x);
     if(gun===2){laser(from);continue}
     bullet(from,aim.clone().multiplyScalar(gun?36:50),false,dmgOf(w));
     if(gun===1){const b=B[B.length-1].m;b.material.color.set(0x44ddff);b.scale.setScalar(1.8)}}
@@ -181,7 +182,7 @@ onkeydown=e=>{keys[e.code]=true;
   if(st==='cine'){if(e.code==='Enter')cine.t=99}else if(e.code==='Enter'&&st!=='play')start();
   else if(e.code==='KeyP'&&(st==='play'||st==='pause')){st=st==='play'?'pause':'play';show(st==='pause'?'JEDA\nTekan P':'')}
   if(e.code==='Space')missile();
-  if(/^Digit[1-5]$/.test(e.code))gun=+e.code[5]-1;
+  if(/^Digit[1-5]$/.test(e.code)&&(mode!=='survival'||W[+e.code[5]-1].own))gun=+e.code[5]-1;
   if(e.code==='KeyE')item('lens');if(e.code==='KeyQ')item('grb');
   if(e.code==='KeyZ')upgrade('ud');if(e.code==='KeyX')upgrade('ur')};
 onkeyup=e=>keys[e.code]=false;
@@ -207,7 +208,7 @@ function spawn(n){const m=build(n),jet=n==='fighter'?addJet(m):null,d=n==='debri
   else if(r<.3)m.position.set((Math.random()-.5)*200,4,-80);else m.position.set(150*side,4,Math.random()*120-30);
   if(d) m.rotation.set(Math.random(),Math.random()*6,Math.random());S.add(m);
   E.push({jet,m,n,rad:n==='fighter'?2.8:1.8,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
-function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;W.forEach(w=>w.p=1);inv=2.5;if(!lives)end('GAME OVER')}}
+function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;W.forEach(w=>w.p=w.base);inv=2.5;if(!lives)end('GAME OVER')}}
 function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:100;
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
 
@@ -275,7 +276,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<e.rad);if(e){hit=true;hitFoe(e,b.dmg)}}
     if(hit||b.life<0){S.remove(b.m);B.splice(B.indexOf(b),1)}}
   for(const u of [...U]){u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<2.5;
-    if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(gun===3?3:5,W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
+    if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(MAXI[gun],W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
     if(got||u.m.position.z<-90){S.remove(u.m);U.splice(U.indexOf(u),1)}}
   for(const f of [...FX]){f.life-=dt;f.m.position.addScaledVector(f.vel,dt);if(f.life<0){S.remove(f.m);FX.splice(FX.indexOf(f),1)}}
 }

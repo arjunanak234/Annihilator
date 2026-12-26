@@ -21,7 +21,7 @@ const shop=(()=>{const K=57; // skala model: bukaan pintu kira-kira 3x lebar pes
   function room(){phase='room';t=0;fade.style.opacity=0;door(0);ship.position.copy(PAD);ship.rotation.y=0;pivot.rotation.y=0;market();msg.className='toko'}
   function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!on)return;
     cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();t+=dt;
-    if(phase==='travel'){fade.style.opacity=1;fade.textContent='FAST TRAVEL';if(t>1.5){phase='in';t=0;fade.textContent=''}}
+    if(phase==='travel'){fade.style.opacity=1;fade.textContent='ABANDONED SPACE MARKET';if(t>1.5){phase='in';t=0;fade.textContent=''}}
     else if(phase==='in'){fade.style.opacity=Math.max(1-t*2,(t-6)*2);door(ease(t,.3,1.8)-ease(t,5,6));
       ship.rotation.y=0;if(t<3.8)ship.position.lerpVectors(FAR,DOOR,ease(t,0,3.8));else ship.position.lerpVectors(DOOR,PAD,ease(t,3.8,5));
       if(t<3.8)look(ship.position.clone().add(v(0,9,-28)),DOOR);else look(v(10.5,120,-15.5),ship.position);
