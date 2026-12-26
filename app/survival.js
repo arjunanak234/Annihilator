@@ -97,6 +97,6 @@ update=dt=>{if(mode!=='survival')return inner(dt);
   if(st!=='play')return;
   for(const e of E)if(!e.buff&&e!==boss){e.buff=1;e.hp*=mult;e.max*=mult}
   hazards(dt,bag.clock);warnings(dt);skills(dt);
-  if(boss){if(E.includes(boss))fight(dt);else{R.domElement.style.transform='';score+=3000;boss.orb?.forEach(drop);boom(boss.m.position,60);drop(boss.m);boss=null;walls?.m.forEach(drop);walls=null;market()}}
+  if(boss){if(E.includes(boss))fight(dt*(boss.slowT>0?1-boss.slow:1));else{R.domElement.style.transform='';score+=3000;boss.orb?.forEach(drop);boom(boss.m.position,60);drop(boss.m);boss=null;walls?.m.forEach(drop);walls=null;market()}}
   if(mkt&&!dive){mkt.position.z-=28*dt;if(mkt.position.z<=60){mkt.position.z=60;dive=.001;bag.nextBoss=bag.clock+CYCLE;snd(500,1,'sine',.1)}}};
 })();

@@ -16,13 +16,13 @@ function modes(){menu(`NEW GAME\nPOINT Accumulated: ${data.bank}`,[['Campaign',(
 function loads(){const img='player.png';menu('LOAD GAME'+(data.slots.length?'':'\nBelum ada'),[...latest().map(v=>[` ${v.mode==='survival'?'Survival':'Campaign'} · POINT ${v.score} · Black hole ×${v.bag?.lens||0} · GRB ×${v.bag?.grb||0} · NMA ×${v.bag?.nma||0} · Armor Lv${v.bag?.armor||0}`,()=>resume(v),img]),['Kembali',main]])}
 // toko: (+)/(-) mengisi keranjang, baru terbeli saat Konfirmasi
 let tab='items',cart={};
-const HARGA_SENJATA=[0,1000,5000,10000,15000,20000];
+const HARGA_SENJATA=[0,1000,5000,10000,15000,20000,25000];
 function goods(){const L=[],add=(t,k,n,cur,max,price,buy)=>L.push({t,k,n,cur,max,price,buy});
   for(const [k,n,max,h] of [['lens','Pocket Black Hole',5,500],['grb','Gamma Ray Burst',5,800],['nma','Nano Machine Armor',1,1000]])add('items',k,n,bag[k],max,()=>h,q=>bag[k]+=q);
   add('items','rk','Missile (+5)',Math.ceil(rockets/5),6,()=>300,q=>rockets+=5*q);
   W.forEach((w,i)=>{if(!w.own)return add('items','w'+i,w.n,0,1,()=>HARGA_SENJATA[punya()+antre()],()=>w.own=true);
     if(MAXI[i]>1)add('upg','i'+i,w.n+' · Instances',w.base,MAXI[i],l=>1000*l,q=>{w.base+=q;w.p=Math.min(MAXI[i],Math.max(w.p+q,w.base))});
-    add('upg','d'+i,w.n+' · Damage',w.ud,10,l=>200*(l+1),q=>w.ud+=q);add('upg','s'+i,w.n+' · Attack speed',w.ur,10,l=>200*(l+1),q=>w.ur+=q)});
+    if(i!==6)add('upg','d'+i,w.n+' · Damage',w.ud,10,l=>200*(l+1),q=>w.ud+=q);if(i!==6)add('upg','s'+i,w.n+' · Attack speed',w.ur,10,l=>200*(l+1),q=>w.ur+=q)});
   add('upg','armor','Armor · -10% damage',bag.armor,5,l=>1500*(l+1),q=>bag.armor+=q);return L}
 // harga senjata mengikuti jumlah senjata yang sudah dimiliki (termasuk yang ada di keranjang)
 const punya=()=>W.filter(w=>w.own).length,antre=()=>Object.keys(cart).filter(k=>k[0]==='w'&&cart[k]).length;
@@ -82,6 +82,7 @@ const ICON={nma:svg('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill
   gun1:svg('<circle cx="12" cy="12" r="6" fill="#4df"/><circle cx="12" cy="12" r="10" fill="none" stroke="#4df" stroke-width="2" stroke-dasharray="5 4"/>'),
   gun2:svg('<path d="M2 11h20v2H2z" fill="#f4f"/><circle cx="4" cy="12" r="3" fill="#fff"/>'),
   gun3:svg('<path d="M12 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6M12 5a7 7 0 1 1 0 14 7 7 0 1 1 0-14M12 1a11 11 0 1 1 0 22 11 11 0 1 1 0-22" fill="none" stroke="#6f9" stroke-width="1.5"/>'),
+  gun6:svg('<path d="M12 1v22M2.5 6.5l19 11M21.5 6.5l-19 11" stroke="#bef" stroke-width="2.5" fill="none"/>'),
   gun5:svg('<path d="M13 1L4 14h6l-2 9 12-14h-7z" fill="#8df" stroke="#fff"/>'),
   gun4:svg('<circle cx="12" cy="12" r="10" fill="#4b0082" stroke="#d9f" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#eef"/>'),
   rocket:svg('<path d="M12 2c4 4 4 9 3 14H9C8 11 8 6 12 2zM9 13l-4 7 4-2zm6 0l4 7-4-2z" fill="#5af"/>')};

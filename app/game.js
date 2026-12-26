@@ -55,10 +55,10 @@ let muncul=(o,x,y,z)=>{o.position.set(x,y,z);o.visible=true}; // survival.js men
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), aim=new T.Vector3(0,0,1);
 
 // senjata: damage, tembakan/detik, detik sampai overheat
-const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15},{n:'Hadron Canon',d:1,r:1,o:0},{n:'Arc Tempest',d:1,r:10,o:0}];
+const W=[{n:'Machine Gun',d:1,r:12,o:12},{n:'Plasma',d:3,r:5,o:6},{n:'Laser',d:20,r:1,o:10},{n:'Gamma Wave',d:2,r:3,o:15},{n:'Hadron Canon',d:1,r:1,o:0},{n:'Arc Tempest',d:1,r:10,o:0},{n:'Absolute Zero',d:0,r:1,o:0}];
 let gun=0,waves=[],beams=[];const COST=200;
 const dmgOf=w=>w.d*(1+.05*w.ud), rateOf=w=>w.r*(1+.05*w.ur)*(w.hot?.5:1);
-let netron=[];const MAXI=[5,5,3,3,2,5]; // instances maksimal per senjata
+let netron=[];const MAXI=[5,5,3,3,2,5,3]; // instances maksimal per senjata
 function resetGuns(){hadronStop();note=null;[...waves,...beams].forEach(o=>S.remove(o.m));waves=[];beams=[];gun=0;W.forEach(w=>Object.assign(w,{heat:0,lock:0,hot:false,cool:0,ud:0,ur:0,p:1,base:1,own:w===W[0]}))}
 function upgrade(k){if(mode==='survival')return;const w=W[gun];const price=COST*(w[k]+1);if(st!=='play'||score<price||(k==='ur'&&gun===0))return;score-=price;w[k]++;snd(900,.25,'sine',.08)}
 function hitBelt(d){belt.hp-=d;belt.hit=time;if(belt.hp<=0){score+=1000;rocks.forEach(r=>r.visible=false);for(let x=-108;x<=108;x+=12)boom(new T.Vector3(x,4,belt.z+curve(x)),8)}
@@ -93,7 +93,19 @@ function zap(){const w=W[5],lv=Math.min(MAXI[5],w.p),dari=P.position.clone().add
   for(let i=0;i<5;i++){const a=(Math.random()-.5)*2*KIPAS,r=8+Math.random()*30;petir(dari,dari.clone().addScaledVector(aim.clone().applyAxisAngle(new T.Vector3(0,1,0),a),r),titik,.06)}
   if(!kilat){kilat=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0x88ddff,side:T.DoubleSide,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));kilat.frustumCulled=false;S.add(kilat)}
   kilat.geometry.dispose();kilat.geometry=new T.BufferGeometry().setFromPoints(titik);kilat.visible=true;clearTimeout(kilat.padam);kilat.padam=setTimeout(()=>kilat.visible=false,130);if(Math.random()<.4)snd(900+Math.random()*900,.05,'sawtooth',.03)}
-function fire(){const w=W[gun],lines=Math.min(MAXI[gun],w.p);w.cool=1/rateOf(w);if(gun===5)return zap();
+// Absolute Zero: menyerap panas musuh. Cincin merah mengecil ke pesawat, musuh yang dilewati melambat 5 detik
+var serap=null;
+const embun=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0}},
+  vertexShader:'varying vec3 v;void main(){vec4 w=modelMatrix*vec4(position*1.08,1.);v=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:'uniform float t;varying vec3 v;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}void main(){float c=n(v*1.3+t*.6)*.65+n(v*3.1-t)*.35;gl_FragColor=vec4(mix(vec3(.05,.2,.7),vec3(.65,.95,1.),smoothstep(.3,.75,c)),.75);}'});
+function serapPanas(){const w=W[6],lv=Math.min(MAXI[6],w.p),total=2+1.25*(lv-1),dasar=.5+.125*(lv-1);
+  const n=Math.max(1,E.filter(e=>flat(P.position,e.m.position)<170).length),m=new T.Mesh(new T.RingGeometry(.93,1,128),new T.MeshBasicMaterial({color:0xff2222,side:T.DoubleSide,transparent:true,opacity:.85,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;S.add(m);if(serap)S.remove(serap.m);serap={m,t:0,lambat:Math.min(1,Math.max(dasar,total/n)),kena:new Set()};w.heat=100;snd(1400,.9,'sine',.12)}
+function beku(dt){embun.uniforms.t.value+=dt;if(!serap)return;serap.t+=dt;const r=400*Math.max(0,1-serap.t/.9);serap.m.position.copy(P.position);serap.m.scale.setScalar(Math.max(.01,r));
+  for(const e of E)if(!serap.kena.has(e)&&flat(P.position,e.m.position)>=r&&flat(P.position,e.m.position)<170){serap.kena.add(e);e.slow=e.n==='boss'?Math.min(.5,serap.lambat):serap.lambat;e.slowT=5;
+    if(!e.frost){const a=[];e.m.traverse(o=>{if(o.isMesh&&!o.userData.len&&o.material.opacity===1)a.push(o)});e.frost=a.map(o=>{const c=new T.Mesh(o.geometry,embun);o.add(c);return c})}}
+  if(serap.t>=.9){S.remove(serap.m);serap=null}}
+function fire(){const w=W[gun],lines=Math.min(MAXI[gun],w.p);w.cool=1/rateOf(w);if(gun===6)return serapPanas();if(gun===5)return zap();
   if(gun===3){for(let i=0;i<Math.min(3,w.p);i++){const m=new T.Mesh(new T.RingGeometry(.955,1,96),new T.MeshBasicMaterial({color:0x66ff99,side:T.DoubleSide,transparent:true}));m.rotation.x=-Math.PI/2;m.position.copy(P.position);S.add(m);m.visible=!i;waves.push({m,r:1-i*4.5,dmg:dmgOf(w)*2,max:51,speed:45,seen:new Set()})}snd(250,.2,'sine',.05);return}
   const side=new T.Vector3(aim.z,0,-aim.x);
   for(const [x,z] of gun===2?[M1,M4,[...M1,...M4]][lines-1]:MUZZLE[lines-1]){const from=P.position.clone().addScaledVector(aim,z).addScaledVector(side,x);
@@ -102,7 +114,7 @@ function fire(){const w=W[gun],lines=Math.min(MAXI[gun],w.p);w.cool=1/rateOf(w);
     if(gun===1){const b=B[B.length-1].m;b.material.color.set(0x44ddff);b.scale.setScalar(1.8)}}
   snd(gun===2?1500:gun?450:700,gun===2?.2:.06,'square',.015)}
 // panas: tiap tembakan menambah, turun konstan; 100 = terkunci 2 detik, lalu tembak 50% sampai turun ke 80
-const COOLING=8,HEAT=[10/12,3,14,4,0,1.4];
+const COOLING=8,HEAT=[10/12,3,14,4,0,1.4,0];
 // hadron: tahan untuk charge 1-10, lepas untuk menembak; damage per detik kuadratik, 100% di 10
 // bola energi di depan moncong: 4 tahap saat charge, mengecil saat menembak (selalu lebih besar dari lebar laser penuh 3.6)
 var orbGeo=new T.SphereGeometry(.5,16,10),orbs=[0,1].map(()=>{const m=new T.Mesh(orbGeo,new T.MeshBasicMaterial({color:0x8a2be2,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}));m.visible=false;S.add(m);return m});
@@ -136,7 +148,8 @@ function hadron(dt,trig){const w=W[4];
 function guns(dt){const trig=mouse.down||keys.KeyJ;
   W.forEach(w=>{w.cool-=dt;if(w.lock>0){w.lock-=dt;return}w.heat=Math.max(0,w.heat-COOLING*dt);if(w.hot&&w.heat<=80)w.hot=false});
   hadron(dt,trig);hadronOrbs();const w=W[gun];
-  if(gun!==4&&trig&&w.cool<=0&&!(w.lock>0)){fire();if(!w.hot){w.heat+=HEAT[gun];if(w.heat>=100){w.heat=100;w.hot=true;w.lock=2;snd(120,.5,'sawtooth',.1)}}}
+  beku(dt);
+  if(gun!==4&&trig&&w.cool<=0&&!(w.lock>0)&&(gun!==6||w.heat<=0)){fire();if(!w.hot){w.heat+=HEAT[gun];if(w.heat>=100){w.heat=100;w.hot=true;w.lock=2;snd(120,.5,'sawtooth',.1)}}}
   for(const v of [...waves]){v.r+=v.speed*dt;v.m.visible=v.r>0;v.m.scale.setScalar(Math.max(.01,v.r));v.m.material.opacity=1-v.r/(v.max+1);
     const at=d=>v.dmg*Math.max(.1,1-d/v.max);
     for(const e of [...E]){const d=flat(v.m.position,e.m.position);if(!v.seen.has(e)&&d<v.r){v.seen.add(e);hitFoe(e,at(d))}}
@@ -219,7 +232,7 @@ onkeydown=e=>{keys[e.code]=true;
   if(st==='cine'){if(e.code==='Enter')cine.t=99}else if(e.code==='Enter'&&st!=='play')start();
   else if(e.code==='KeyP'&&(st==='play'||st==='pause')){st=st==='play'?'pause':'play';show(st==='pause'?'JEDA\nTekan P':'')}
   if(e.code==='Space')missile();
-  if(/^Digit[1-6]$/.test(e.code)&&(mode!=='survival'||W[+e.code[5]-1].own))gun=+e.code[5]-1;
+  if(/^Digit[1-7]$/.test(e.code)&&(mode!=='survival'||W[+e.code[5]-1].own))gun=+e.code[5]-1;
   if(e.code==='KeyE')item('lens');if(e.code==='KeyQ')item('grb');
   if(e.code==='KeyZ')upgrade('ud');if(e.code==='KeyX')upgrade('ur')};
 onkeyup=e=>keys[e.code]=false;
@@ -295,9 +308,10 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(goal){goal.position.z=Math.max(8,goal.position.z-8*dt);if(goal.position.z<=8&&flat(p,dockPos(goal))<9){[...E,...B,...U].forEach(o=>S.remove(o.m));E=[];B=[];U=[];hole.visible=star.visible=false;if(lens){S.remove(lens.m);lens=null}startCine(false,goal)}}
   home.position.z-=speed*dt;planet.position.z-=speed*.08*dt;hole.position.z-=speed*.12*dt;hole.rotation.y+=dt;
   for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-200)l.position.z=0}
-  for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n==='fighter';if(e.n==='boss')continue;e.t+=dt;e.cool-=dt;
+  for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n==='fighter';e.slowT-=dt;const k=e.slowT>0?1-e.slow:1;if(e.frost&&!(e.slowT>0)){e.frost.forEach(c=>c.parent&&c.parent.remove(c));e.frost=null}
+    if(e.n==='boss')continue;e.t+=dt*k;e.cool-=dt*k;
     if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:30,go=far>keep?(e.pirate?17:12):far<keep-5?-8:0;
-      q.addScaledVector(to,go*dt);q.x+=to.z*e.side*6*dt;q.z-=to.x*e.side*6*dt;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt;e.m.rotation.x+=dt*.5;e.m.rotation.y+=dt*.3}
+      q.addScaledVector(to,go*dt*k);q.x+=to.z*e.side*6*dt*k;q.z-=to.x*e.side*6*dt*k;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt*k;e.m.rotation.x+=dt*.5*k;e.m.rotation.y+=dt*.3*k}
     const d=p.clone().sub(q);
     if(fly&&e.cool<=0&&d.length()<70){e.cool=2;bullet(q,d.clone().setLength(16),true,10)}
     if(d.length()<e.rad+.4){hurt(fly?30:12);kill(e);continue}
