@@ -31,7 +31,8 @@ function makeBelt(){rocks.forEach(r=>S.remove(r));rocks=[];
   for(const [geo,m] of v){const im=new T.InstancedMesh(geo,m,n);im.frustumCulled=false;
     for(let i=0;i<n;i++){const x=left+Math.random()*(right-left);o.position.set(x,2+Math.random()*4,curve(x)+(Math.random()-.5)*(4+Math.random()*4));o.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);o.scale.setScalar(.5+Math.random()*1.1);o.updateMatrix();im.setMatrixAt(i,o.matrix)}
     im.visible=false;S.add(im);rocks.push(im)}}
-for(const n of [...Object.keys(make),'asteroid','abandoned_space_market']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;if(n.startsWith('abandoned')||n.startsWith('station'))g.scene.traverse(o=>{const m=o.material;if(o.isMesh&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness,.2);m.emissive.copy(m.color).multiplyScalar(.3).addScalar(.07);m.emissiveMap=m.map}});g.scene.traverse(o=>{if(o.isMesh&&o.material.metalness===1&&!o.material.envMap){o.material.metalness=0;if(!o.material.name&&!o.material.map)o.material.color.set(0xc8ced8)}});if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}},e=>console.error('Model '+n+' gagal dimuat: '+e.message))}
+for(const n of [...Object.keys(make),'asteroid','abandoned_space_market']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;if(n.startsWith('abandoned')||n.startsWith('station'))g.scene.traverse(o=>{const m=o.material;if(o.isMesh&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness,.2);m.emissive.copy(m.color).multiplyScalar(.3).addScalar(.07);m.emissiveMap=m.map}});g.scene.traverse(o=>{if(o.isMesh&&o.material.metalness===1&&!o.material.envMap){o.material.metalness=0;if(!o.material.name&&!o.material.map)o.material.color.set(0xc8ced8)}});const pad=g.scene.getObjectByName('dock_platform');if(pad?.material?.map){const t=pad.material.map,c=document.createElement('canvas'),k=c.getContext('2d');c.width=t.image.width;c.height=t.image.height;k.fillStyle='#8a909c';k.fillRect(0,0,c.width,c.height);k.drawImage(t.image,0,0);t.image=c;t.needsUpdate=true} // bagian transparan gambar platform jangan jadi hitam
+  if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}},e=>console.error('Model '+n+' gagal dimuat: '+e.message))}
 const build=n=>custom[n]?custom[n].clone():make[n]();
 
 // latar luar angkasa
@@ -49,6 +50,7 @@ const star=new T.Mesh(new T.SphereGeometry(1,24,16),new T.MeshBasicMaterial({col
 star.add(new T.Mesh(new T.SphereGeometry(1.35,24,16),new T.MeshBasicMaterial({color:0x4499ff,transparent:true,opacity:.3,depthWrite:false})));
 const HDPS=60;let had={c:0,n:0,left:0,dur:0,m:null},note=null;
 hole.visible=star.visible=false;hadronStop();S.add(hole,star);
+let muncul=(o,x,y,z)=>{o.position.set(x,y,z);o.visible=true}; // survival.js menambah peringatan sebelum muncul
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), aim=new T.Vector3(0,0,1);
 
 // senjata: damage, tembakan/detik, detik sampai overheat
@@ -242,16 +244,16 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(mode==='campaign'&&!belt&&time>70){belt={z:175,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
   while(queue.length&&queue[0].t<=time)spawn(queue.shift().k);
   let speed=8;
-  if(belt&&belt.hp>0){speed=1.5;belt.z-=(belt.z>90?30:.8)*dt;const front=belt.z+curve(p.x)-4;p.z=Math.min(p.z,front);
+  if(belt&&belt.hp>0){speed=1.5;belt.z-=(mode==='survival'?4:belt.z>90?30:.8)*dt;const front=belt.z+curve(p.x)-4;p.z=Math.min(p.z,front);
     if(front<-40){hurt(100);inv=Math.max(inv,2.5);belt.z=90}}
   if(belt&&belt.hp<=0&&!goal){belt.done=(belt.done||0)+dt;if(belt.done>12&&!queue.length&&time>92){goal=makeStation('station_end');goal.position.set(0,0,170);goal.rotation.y=Math.PI;S.add(goal)}}
   rocks.forEach(r=>{if(belt)r.position.z=belt.z});
   const fight=belt&&belt.hp>0;
   // neutron star: lewat di 35 dt, lalu berpatroli saat sabuk
-  if(fight){if(!star.visible||star.position.z>20)star.position.set(0,4,7);star.visible=true;star.position.x=Math.sin(time*.6)*11;star.position.z=7}
-  else if(time>35&&time<40&&!star.visible){star.visible=true;star.position.set(-6,4,45)}
+  if(fight){if(!star.visible){if(!star.userData.dead)muncul(star,Math.sin(time*.6)*11,4,7)}else{star.position.x=Math.sin(time*.6)*11;star.position.z=7}}
+  else if(time>35&&time<40&&!star.visible)muncul(star,-6,4,45)
   else if(star.visible){star.position.z-=speed*dt;if(star.position.z<-22)star.visible=false}
-  if(fight&&!hole.visible){hole.visible=true;hole.position.set(p.x>0?-10:10,3,42)}
+  if(fight&&!hole.visible)muncul(hole,p.x>0?-10:10,3,42)
   if(hole.visible){hole.rotation.y+=2*dt;hole.position.z=fight?Math.max(12,hole.position.z-8*dt):hole.position.z-speed*dt;if(hole.position.z<-24)hole.visible=false}
   if(fight&&!belt.newStar){belt.newStar=true;star.userData={}}
   if(star.userData.dead)star.visible=false;

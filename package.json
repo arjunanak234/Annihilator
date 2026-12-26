@@ -1,4 +1,4 @@
-{"name":"annihilator","version":"0.16.0","description":"Game shooter helikopter","author":"arjunanak234","main":"main.js",
+{"name":"annihilator","version":"0.17.0","description":"Game shooter helikopter","author":"arjunanak234","main":"main.js",
 "scripts":{"start":"electron .","dist":"electron-builder --win nsis --publish never"},
 "dependencies":{"three":"0.147.0"},
 "devDependencies":{"electron":"45.6.1","electron-builder":"26.18.1"},
