@@ -33,7 +33,7 @@ function makeBelt(){rocks.forEach(r=>S.remove(r));rocks=[];
     im.visible=false;S.add(im);rocks.push(im)}}
 for(const n of [...Object.keys(make),'asteroid','abandoned_space_market','weaponry/missile1','weaponry/missile2','misc/hp_drop','misc/power_drop','misc/missile1_drop','misc/nanomachine_armor','enemy/fighter1','enemy/fighter2']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;
   // model kecil (missile, item drop) diterangkan supaya kelihatan di latar gelap
-  if(n.startsWith('weaponry')||n.startsWith('misc'))g.scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m.isMeshStandardMaterial)return;m.metalness=Math.min(m.metalness,.2);
+  if(n.startsWith('weaponry')||n.startsWith('misc')&&!n.endsWith('armor'))g.scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m.isMeshStandardMaterial)return;m.metalness=Math.min(m.metalness,.2);
     if(n.startsWith('misc')&&!m.map){const h={h:0,s:0,l:0};m.color.getHSL(h);if(h.s>.1)m.color.setHSL(h.h,1,.45)}m.emissive.copy(m.color).multiplyScalar(n.startsWith('misc')?1.2:.35);m.emissiveMap=m.map});if(n.startsWith('abandoned')||n.startsWith('station'))g.scene.traverse(o=>{const m=o.material;if(o.isMesh&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness,.2);if(!m.userData.boost&&m.emissive.getHex())return; // emission dari Blender dipertahankan
   m.userData.boost=1;m.emissive.copy(m.color).multiplyScalar(.3).addScalar(.07);m.emissiveMap=m.map}});g.scene.traverse(o=>{if(o.isMesh&&o.material.metalness===1&&!o.material.envMap){o.material.metalness=0;if(!o.material.name&&!o.material.map)o.material.color.set(0xc8ced8)}});const pad=g.scene.getObjectByName('dock_platform');if(pad?.material?.map){const t=pad.material.map,c=document.createElement('canvas'),k=c.getContext('2d');c.width=t.image.width;c.height=t.image.height;k.fillStyle='#8a909c';k.fillRect(0,0,c.width,c.height);k.drawImage(t.image,0,0);t.image=c;t.needsUpdate=true} // bagian transparan gambar platform jangan jadi hitam
   if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}},e=>console.error('Model '+n+' gagal dimuat: '+e.message))}
@@ -200,13 +200,20 @@ function flame(x,z,r,len,color,booster){const g=new T.ConeGeometry(r,1,10,1,true
   add(color,1,.8);add(0xffffff,.5,.9)}
 for(const x of [.2,.59,.98])for(const s of [-1,1])flame(x*s,-2.11,.17,1.3,0x33aaff);
 for(const s of [-1,1])flame(1.6*s,-1.16,.3,3.2,0xff7722,true);
-// Nano Machine Armor aktif: awan nano dari .glb menyelimuti pesawat (pesawat contoh di dalam file tidak ikut)
+// Nano Machine Armor aktif: cahaya tipis mengikuti kontur pesawat (salinan bentuk pesawat, sedikit lebih besar, hanya sisi belakang)
 let nano=null;
-function baju(){const src=custom['misc/nanomachine_armor'],awan=src&&src.getObjectByName('Plane');if(!awan)return;
-  if(!nano){nano=awan.clone();nano.traverse(o=>{if(o.isMesh){o.material=o.material.clone();Object.assign(o.material,{transparent:true,depthWrite:false,side:T.DoubleSide});o.material.color.set(0x0b0f1a);o.material.emissive?.set(0x23477f)}});S.add(nano)}
-  nano.visible=!!bag.nma&&!!P&&P.visible&&(st==='play'||st==='pause'||st==='cine');if(!nano.visible)return;
-  nano.position.copy(P.position);nano.position.y-=.3;nano.quaternion.copy(P.quaternion);nano.scale.setScalar(4.5*(1+.05*Math.sin(time*5))); // di file, pesawat contohnya cuma selebar 1 m
-  nano.traverse(o=>{if(o.isMesh)o.material.opacity=.55+.15*Math.sin(time*7)})}
+const nanoMat=[[1.09,.75],[1.2,.3]].map(([k,op])=>[k,new T.MeshBasicMaterial({color:0x44ccff,transparent:true,opacity:op,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false})]);
+function baju(){const on=!!bag.nma&&!!P&&P.visible&&(st==='play'||st==='pause'||st==='cine');
+  if(on&&nano?.userData.asal!==P){if(nano)S.remove(nano);nano=new T.Group();nano.userData.asal=P;
+    for(const [k,m] of nanoMat){const o=P.clone();o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.multiplyScalar(k);o.traverse(c=>{if(c.isMesh){c.material=m;c.castShadow=false}});nano.add(o)}S.add(nano)}
+  if(!nano)return;nano.visible=on;if(!on)return;
+  nano.position.copy(P.position);nano.quaternion.copy(P.quaternion);nano.scale.copy(P.scale);nanoMat.forEach(([,m],i)=>m.opacity=(i?.3:.75)*(.85+.15*Math.sin(time*6)))}
+// gambar item untuk toko, difoto sekali dari .glb
+const FOTO={nma:'misc/nanomachine_armor'},foto={};
+function gambarItem(k){const src=custom[FOTO[k]];if(!src)return null;if(foto[k])return foto[k];
+  const r=new T.WebGLRenderer({antialias:true,alpha:true}),s=new T.Scene(),o=src.clone(),b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),d=b.getSize(new T.Vector3()).length();
+  r.setSize(160,160);s.add(new T.HemisphereLight(0xffffff,0x8899cc,1.5),o);const cam=new T.PerspectiveCamera(30,1,d*.1,d*10);cam.position.set(c.x,c.y+d*1.1,c.z+d*.66);cam.lookAt(c);
+  r.render(s,cam);foto[k]=r.domElement.toDataURL();r.dispose();r.forceContextLoss();return foto[k]}
 function flames(){exhaust.visible=!!P&&P.visible&&st!=='menu';if(!exhaust.visible)return;exhaust.position.copy(P.position);exhaust.quaternion.copy(P.quaternion);
   const boost=keys.ShiftLeft||keys.ShiftRight,move=keys.KeyW||keys.ArrowUp?1.4:keys.KeyS||keys.ArrowDown?.6:1;
   for(const m of exhaust.children){m.visible=!m.userData.booster||!!boost;m.scale.z=m.userData.len*move*thrust*(.85+Math.random()*.3)}}

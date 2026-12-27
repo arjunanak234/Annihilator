@@ -27,7 +27,7 @@ Kalau catatan ini beda dengan kode, kode yang benar. Perbarui file ini tiap ada 
 - Musuh: debris (ukuran 2x), fighter1 (3 HP, peluru), fighter2 (8 HP, 4 peluru lalu 1 missile1: mengejar, lambat, meledak setelah 5 detik). Missile boss (missile2): harus mendekat lalu dihindari, lebih cepat.
 - Gamma Wave dan Arc Tempest tidak menembus sabuk asteroid; GRB menembus sabuk. Ketiganya tidak menembus black hole asli (pocket black hole boleh).
 - Ikon drop dimiringkan acak maksimal 35 derajat, tidak pernah terbalik.
-- NMA aktif: awan nano (`misc/nanomachine_armor`, objek `Plane`) menyelimuti pesawat.
+- NMA aktif: hanya cahaya biru mengikuti kontur pesawat. `misc/nanomachine_armor` adalah gambar item di toko, bukan efek di pesawat.
 
 ## Rencana (belum dibuat)
 - Senjata hanya bisa dibeli di ASM; tombol 1-5 dihapus, pakai next/previous.

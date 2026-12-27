@@ -35,7 +35,8 @@ function drawShop(){const L=goods(),total=L.reduce((a,g)=>a+(g.k[0]==='w'?0:cost
   el('h2','Abandoned Space Market',box);el('div',`POINT ${score} · Accumulated ${data.bank}`,box);
   const tabs=el('div','',box);for(const [k,n] of [['items','Items'],['upg','Upgrades']])el('button',n,tabs,()=>{tab=k;drawShop()}).className=tab===k?'on':'';
   let grup='';
-  for(const g of L.filter(g=>g.t===tab)){const [kepala,anak]=tab==='upg'?g.n.split(' · '):['',g.n];if(kepala!==grup)el('h3',grup=kepala,box);const q=cart[g.k]||0,row=el('div','',box),next=g.cur+q;row.className='row';el('span',anak,row).className=kepala?'sub':'';
+  for(const g of L.filter(g=>g.t===tab)){const [kepala,anak]=tab==='upg'?g.n.split(' · '):['',g.n];if(kepala!==grup)el('h3',grup=kepala,box);const q=cart[g.k]||0,row=el('div','',box),next=g.cur+q;row.className='row';const nama=el('span',anak,row);nama.className=kepala?'sub':'';const url=gambarItem(g.k);
+    if(url){const i=new Image();i.src=url;i.width=i.height=56;i.style.cssText='vertical-align:middle;margin-right:6px;background:#8890b8;border-radius:8px';nama.prepend(i)}
     el('span','■'.repeat(Math.min(g.cur,g.max))+'▣'.repeat(q)+'□'.repeat(Math.max(0,g.max-next)),row);
     el('span',next<g.max?String(g.price(next)):'MAX',row);
     el('button','−',row,()=>{cart[g.k]=q-1;drawShop()},!q);el('button','+',row,()=>{cart[g.k]=q+1;drawShop()},next>=g.max||total+g.price(next)>money)}
