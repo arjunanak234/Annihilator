@@ -25,6 +25,7 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's/android:allowBackup="true"/android:allowBackup="false"/; s/android:launchMode="singleTask"/android:launchMode="singleTask" android:screenOrientation="sensorLandscape"/' $M
           grep -q sensorLandscape $M && grep -q 'allowBackup="false"' $M
+          command -v convert || { sudo apt-get update -qq && sudo apt-get install -yqq imagemagick; }
           RES=android/app/src/main/res
           rm -rf $RES/mipmap-anydpi-v26
           for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
