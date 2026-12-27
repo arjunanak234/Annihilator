@@ -24,9 +24,11 @@ Kalau catatan ini beda dengan kode, kode yang benar. Perbarui file ini tiap ada 
 - Laser tembus. Hadron: charge 1-10 lalu lepas, damage kuadratik, bertahan 1 detik (1-5) atau 3 detik (6-10).
 
 - Campaign punya pemilih level. Level 1: sabuk asteroid. Level 2: fighter1, lalu fighter2 diperkenalkan (detik 45), lalu gabungan; debris sedikit; tanpa sabuk; selesai setelah musuh habis.
-- Musuh: debris (ukuran 2x), fighter1 (3 HP, peluru), fighter2 (8 HP, 4 peluru lalu 1 missile1: mengejar, lambat, meledak setelah 5 detik). Missile boss (missile2): harus mendekat lalu dihindari, lebih cepat.
+- Musuh: debris (ukuran 2x), fighter1 (3 HP, peluru), fighter2 (8 HP, pola 1 missile1 lalu 2 peluru, dimulai dari missile; missile1 mengejar, meledak setelah 5 detik). Missile boss (missile2): harus mendekat lalu dihindari.
+- Fighter: menembak tiap 1 detik, peluru 32, missile1 44, gerak maju 34 (pirate) / 24, mundur 16, menyamping 12.
+- Mati: semua senjata tetap dimiliki, level turun 1, tidak di bawah level dasar (1, atau yang dibeli di toko).
 - Gamma Wave dan Arc Tempest tidak menembus sabuk asteroid, black hole, dan neutron star (pocket black hole boleh). GRB menembus sabuk dan neutron star, tapi tertahan black hole asli.
-- Peluru musuh tidak hilang karena waktu, hanya bila keluar arena. Fighter hanya menembak dalam jarak 8x radius tubuhnya. Missile boss dianggap "dekat" pada jarak 18.
+- Peluru musuh tidak hilang karena waktu, hanya bila keluar arena. Fighter hanya menembak dalam jarak 40x radius hitbox. Missile boss dianggap "dekat" pada jarak 18.
 - Ikon drop dimiringkan acak maksimal 35 derajat, tidak pernah terbalik.
 - NMA aktif: hanya cahaya biru mengikuti kontur pesawat. `misc/nanomachine_armor` adalah gambar item di toko, bukan efek di pesawat.
 

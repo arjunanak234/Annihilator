@@ -290,7 +290,7 @@ let EM=[];
 function missileMusuh(pos,arah){const src=custom['weaponry/missile1'],m=src?berapi(src):new T.Mesh(new T.ConeGeometry(.5,2,8),new T.MeshBasicMaterial({color:0xff5522}));if(src)m.scale.setScalar(2);
   m.position.copy(pos);const h=Math.atan2(arah.x,arah.z);hadap(m,arah);S.add(m);EM.push({m,h,t:0});snd(300,.4,'sawtooth',.08)}
 function missileMusuhGerak(dt){for(const x of [...EM]){x.t+=dt;const q=x.m.position,ke=P.position.clone().sub(q),beda=Math.atan2(ke.x,ke.z)-x.h;
-    x.h+=Math.max(-1.6*dt,Math.min(1.6*dt,Math.atan2(Math.sin(beda),Math.cos(beda))));const v=new T.Vector3(Math.sin(x.h),0,Math.cos(x.h));q.addScaledVector(v,22*dt);hadap(x.m,v);kobar(x.m);
+    x.h+=Math.max(-1.6*dt,Math.min(1.6*dt,Math.atan2(Math.sin(beda),Math.cos(beda))));const v=new T.Vector3(Math.sin(x.h),0,Math.cos(x.h));q.addScaledVector(v,44*dt);hadap(x.m,v);kobar(x.m);
     const kena=flat(q,P.position)<2,sapu=waves.some(w=>w.r>flat(w.m.position,q)&&!terhalang(w.m.position,q,true,w.burst));
     if(kena||sapu||x.t>5||hole.visible&&flat(q,hole.position)<CFG.hole){if(kena)hurt(15);boom(q,8);S.remove(x.m);EM.splice(EM.indexOf(x),1)}}}
 // Gamma Wave & Arc Tempest tidak menembus black hole asli, neutron star, dan sabuk asteroid. GRB hanya tertahan black hole.
@@ -316,9 +316,9 @@ function spawn(n){const m=build(n),fly=n!=='debris',jet=fly?addJet(m):null,d=!fl
   if(d)m.position.set((Math.random()-.5)*220,4,170);else if(!pirate)m.position.set((Math.random()-.5)*200,4,170);
   else if(r<.3)m.position.set((Math.random()-.5)*200,4,-80);else m.position.set(150*side,4,Math.random()*120-30);
   if(d){m.rotation.set(Math.random(),Math.random()*6,Math.random());m.scale.multiplyScalar(2)}S.add(m);
-  if(n==='fighter2'&&!E.some(e=>e.n===n)&&mode==='campaign'&&time<50)note={t:'MUSUH BARU: Fighter 2, tiap 5 tembakan ada missile pengejar',until:time+5};
+  if(n==='fighter2'&&!E.some(e=>e.n===n)&&mode==='campaign'&&time<50)note={t:'MUSUH BARU: Fighter 2, menembakkan missile pengejar',until:time+5};
   const hp=d?2:n==='fighter2'?8:3;E.push({jet,m,n,rad:d?3.6:n==='fighter2'?3.4:2.8,pirate,side,hp,max:hp,cool:1+Math.random(),t:0,tembak:0})}
-function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;W.forEach(w=>w.p=w.base);inv=2.5;if(!lives)end('GAME OVER')}}
+function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;W.forEach(w=>w.p=Math.max(w.base,w.p-1));inv=2.5;if(!lives)end('GAME OVER')}}
 function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:e.n==='fighter2'?200:100;
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],d=ikon(k),m=d?d.m:box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k,mix:d&&d.mix})}}
 
@@ -371,10 +371,10 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-200)l.position.z=0}
   for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n.startsWith('fighter');e.slowT-=dt;const k=e.slowT>0?1-e.slow:1;if(e.frost&&!(e.slowT>0)){e.frost.forEach(c=>c.parent&&c.parent.remove(c));e.frost=null}
     if(e.n==='boss')continue;e.t+=dt*k;e.cool-=dt*k;
-    if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:18,go=far>keep?(e.pirate?17:12):far<keep-5?-8:0;
-      q.addScaledVector(to,go*dt*k);q.x+=to.z*e.side*6*dt*k;q.z-=to.x*e.side*6*dt*k;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt*k;e.m.rotation.x+=dt*.5*k;e.m.rotation.y+=dt*.3*k}
+    if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:18,go=far>keep?(e.pirate?34:24):far<keep-5?-16:0;
+      q.addScaledVector(to,go*dt*k);q.x+=to.z*e.side*12*dt*k;q.z-=to.x*e.side*12*dt*k;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt*k;e.m.rotation.x+=dt*.5*k;e.m.rotation.y+=dt*.3*k}
     const d=p.clone().sub(q);
-    if(fly&&e.cool<=0&&d.length()<e.rad*8){e.cool=2;if(e.n==='fighter2'&&++e.tembak%5===0)missileMusuh(q,d);else bullet(q,d.clone().setLength(16),true,10)}
+    if(fly&&e.cool<=0&&d.length()<e.rad*40){e.cool=1;if(e.n==='fighter2'&&e.tembak++%3===0)missileMusuh(q,d);else bullet(q,d.clone().setLength(32),true,10)}
     if(d.length()<e.rad+.4){hurt(fly?30:12);kill(e);continue}
     if(!fly&&q.z<-90){S.remove(e.m);E.splice(E.indexOf(e),1)}}
   missileMusuhGerak(dt);

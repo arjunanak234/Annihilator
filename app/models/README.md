@@ -24,4 +24,4 @@ Perlu disambungkan di kode setelah diupload:
 | File | Status | Perilaku |
 |---|---|---|
 | enemy/fighter1.glb | ada | mengejar/mengitari, menembak peluru |
-| enemy/fighter2.glb | belum ada | seperti fighter1, lebih tebal, tiap tembakan ke-5 missile pengejar |
+| enemy/fighter2.glb | belum ada | seperti fighter1, lebih tebal, menembak: 1 missile pengejar lalu 2 peluru |
