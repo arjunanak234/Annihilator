@@ -5,6 +5,7 @@ Kalau catatan ini beda dengan kode, kode yang benar. Perbarui file ini tiap ada 
 
 ## Alur kerja
 - Push ke `main`, GitHub Actions membuat installer di Releases. Naikkan `version` di `package.json`.
+- Android: `.github/workflows/android.yml` membuat APK (Capacitor; folder `android/` dibuat saat build). Kontrol sentuh dan pengganti `preload.js` ada di `app/android.js`. Save tidak terenkripsi, hanya di penyimpanan privat app (backup dimatikan).
 - Cek `git fetch` dulu: pemilik sering upload model lewat web GitHub.
 - Tes juga di Electron bila menyentuh `preload.js` (nama global di sana bentrok dengan `const` di halaman, pernah bikin menu gagal dimuat).
 - Log pemain: `%APPDATA%\Annihilator\annihilator.log`.

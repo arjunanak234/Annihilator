@@ -1,0 +1,6 @@
+{
+  "appId": "com.arjunanak234.annihilator",
+  "appName": "Annihilator",
+  "webDir": "app",
+  "plugins": { "SystemBars": { "hidden": true } }
+}
