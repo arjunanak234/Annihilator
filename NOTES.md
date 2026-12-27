@@ -33,4 +33,6 @@ Kalau catatan ini beda dengan kode, kode yang benar. Perbarui file ini tiap ada 
 - Station raksasa: hanya lengan dermaganya yang terlihat.
 
 ## Model (`app/models/`)
+`weaponry/missile1` (missile pesawat), `weaponry/missile2` (missile boss): hidung ke atas (Z di Blender). `misc/hp_drop`, `misc/power_drop`, `misc/missile1_drop` (belum ada): ikon menghadap sumbu X, animasinya diputar terus.
+
 Lihat `app/models/README.md`. 1 unit = 1 m, hidung ke +Z. Station: animasi pintu `door_open`, Empty `dock`.

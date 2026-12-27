@@ -14,7 +14,7 @@ function makeBoss(mult){const m=new T.Group();box(m,10,3,26,0x555b6e,0,0,0);box(
   m.position.set(0,4,185);m.rotation.y=Math.PI;S.add(m);const hp=BOSS_HP*mult;
   const shield=glow(new T.SphereGeometry(15,20,12),0x3399ff,.25);shield.visible=false;m.add(shield);
   boss={m,n:'boss',buff:1,rad:9,hp,max:hp,hit:0,t:0,cool:0,heart,shield,fase:1,bank:hp*BANK,kebal:0,flash:0,wave:0,fx:0};E.push(boss);cd={gun:2,pick:3,mis:0,cage:0,grb:0,wave:0};snd(80,1.2,'sawtooth',.2)}
-function missiles(ports=PORTS){for(const [x,z] of ports){const m=glow(new T.ConeGeometry(.6,2.2,8),0xff5522);m.position.copy(boss.m.localToWorld(V(x,0,z)));S.add(m);mis.push({m,sp:8,t:0,v:V(Math.sign(x),0,0)})}snd(300,.5,'sawtooth',.12)}
+function missiles(ports=PORTS){for(const [x,z] of ports){const src=custom['weaponry/missile2'],m=src?src.clone():glow(new T.ConeGeometry(.6,2.2,8),0xff5522);if(src)m.scale.setScalar(2);m.position.copy(boss.m.localToWorld(V(x,0,z)));S.add(m);mis.push({m,sp:8,t:0,v:V(Math.sign(x),0,0)})}snd(300,.5,'sawtooth',.12)}
 const sumbu=()=>{const a=boss.m.rotation.y;return[V(Math.sin(a),0,Math.cos(a)),V(Math.cos(a),0,-Math.sin(a))]};
 function cage(){const [,sisi]=sumbu();walls={t:0,m:[-1,1].map(()=>{const w=glow(new T.BoxGeometry(1,.6,1),0x8a2be2,.7);S.add(w);return w}),in:Math.abs(P.position.clone().sub(boss.m.position).dot(sisi))<22}}
 // bola charge di kedua sisi boss: tahap 7, 14, 21, 30 detik; mengecil selama menembak (tetap > lebar dinding 2.5)

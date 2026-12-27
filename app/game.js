@@ -31,7 +31,10 @@ function makeBelt(){rocks.forEach(r=>S.remove(r));rocks=[];
   for(const [geo,m] of v){const im=new T.InstancedMesh(geo,m,n);im.frustumCulled=false;
     for(let i=0;i<n;i++){const x=left+Math.random()*(right-left);o.position.set(x,2+Math.random()*4,curve(x)+(Math.random()-.5)*(4+Math.random()*4));o.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);o.scale.setScalar(.5+Math.random()*1.1);o.updateMatrix();im.setMatrixAt(i,o.matrix)}
     im.visible=false;S.add(im);rocks.push(im)}}
-for(const n of [...Object.keys(make),'asteroid','abandoned_space_market']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;if(n.startsWith('abandoned')||n.startsWith('station'))g.scene.traverse(o=>{const m=o.material;if(o.isMesh&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness,.2);if(!m.userData.boost&&m.emissive.getHex())return; // emission dari Blender dipertahankan
+for(const n of [...Object.keys(make),'asteroid','abandoned_space_market','weaponry/missile1','weaponry/missile2','misc/hp_drop','misc/power_drop','misc/missile1_drop']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;
+  // model kecil (missile, item drop) diterangkan supaya kelihatan di latar gelap
+  if(n.includes('/'))g.scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m.isMeshStandardMaterial)return;m.metalness=Math.min(m.metalness,.2);
+    if(n.startsWith('misc')&&!m.map){const h={h:0,s:0,l:0};m.color.getHSL(h);if(h.s>.1)m.color.setHSL(h.h,1,.45)}m.emissive.copy(m.color).multiplyScalar(n.startsWith('misc')?1.2:.35);m.emissiveMap=m.map});if(n.startsWith('abandoned')||n.startsWith('station'))g.scene.traverse(o=>{const m=o.material;if(o.isMesh&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness,.2);if(!m.userData.boost&&m.emissive.getHex())return; // emission dari Blender dipertahankan
   m.userData.boost=1;m.emissive.copy(m.color).multiplyScalar(.3).addScalar(.07);m.emissiveMap=m.map}});g.scene.traverse(o=>{if(o.isMesh&&o.material.metalness===1&&!o.material.envMap){o.material.metalness=0;if(!o.material.name&&!o.material.map)o.material.color.set(0xc8ced8)}});const pad=g.scene.getObjectByName('dock_platform');if(pad?.material?.map){const t=pad.material.map,c=document.createElement('canvas'),k=c.getContext('2d');c.width=t.image.width;c.height=t.image.height;k.fillStyle='#8a909c';k.fillRect(0,0,c.width,c.height);k.drawImage(t.image,0,0);t.image=c;t.needsUpdate=true} // bagian transparan gambar platform jangan jadi hitam
   if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}},e=>console.error('Model '+n+' gagal dimuat: '+e.message))}
 const build=n=>custom[n]?custom[n].clone():make[n]();
@@ -245,7 +248,13 @@ function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));if(goal)S.remo
   resetGuns();schedule();if(lens)S.remove(lens.m);lens=null;star.userData={};thrust=1;score=0;lives=3;hp=100;power=1;rockets=10;time=0;cool=0;spawnT=1;inv=2;startCine(true,home);P.position.copy(cine.dock);show('')}
 function end(t){st='over';if(score>best)localStorage.best=best=score;show(`${t}\nSkor ${score} · Terbaik ${best}\nKlik atau Enter untuk ulang`)}
 
-function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);S.add(m);B.push({m,vel,foe,dmg,home,life:3})}
+function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);const rk=home&&!foe&&custom['weaponry/missile1'];const o=rk?rk.clone():m;if(rk){o.scale.setScalar(2.5);o.position.copy(pos);hadap(o,vel)}S.add(o);B.push({m:o,vel,foe,dmg,home,life:3,rk})}
+const ATAS=new T.Vector3(0,1,0),hadap=(o,v)=>o.quaternion.setFromUnitVectors(ATAS,v.clone().normalize());
+// item drop: ikon menghadap kamera, animasi dari .glb diputar terus
+function ikon(k){const src=custom['misc/'+{hp:'hp_drop',power:'power_drop',rocket:'missile1_drop'}[k]]||(k==='rocket'&&custom['weaponry/missile1']);if(!src)return null;
+  const o=src.clone(),m=new T.Group(),clips=src.animations||[];m.add(o);o.scale.multiplyScalar(k==='rocket'&&!custom['misc/missile1_drop']?3.5:4.8);
+  if(!(k==='rocket'&&!custom['misc/missile1_drop']))m.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),new T.Vector3(0,.77,-.64));
+  let mix=null;if(clips.length){mix=new T.AnimationMixer(o);clips.forEach(c=>mix.clipAction(c).play())}S.add(m);return{m,mix}}
 function missile(){if(st!=='play'||rockets<1)return;rockets--;bullet(P.position,aim.clone().multiplyScalar(30),false,8,true);snd(300,.4,'sawtooth')}
 function boom(p,n=14){for(let i=0;i<n;i++){const m=box(S,.4,.4,.4,i%2?0xff8822:0xffdd44);m.position.copy(p);FX.push({m,life:.6,vel:new T.Vector3().randomDirection().multiplyScalar(12)})}snd(160,.35,'sawtooth',.08)}
 // api musuh: satu di belakang-tengah, geometri & material dipakai bersama supaya ringan
@@ -260,7 +269,7 @@ function spawn(n){const m=build(n),jet=n==='fighter'?addJet(m):null,d=n==='debri
   E.push({jet,m,n,rad:n==='fighter'?2.8:1.8,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
 function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;W.forEach(w=>w.p=w.base);inv=2.5;if(!lives)end('GAME OVER')}}
 function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:100;
-  if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],m=box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k})}}
+  if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],d=ikon(k),m=d?d.m:box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k,mix:d&&d.mix})}}
 
 function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   const p=P.position;
@@ -326,7 +335,8 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     else if(belt&&belt.hp>0&&Math.abs(q.x)<150&&q.z>belt.z+curve(q.x)-3){hit=true;hitBelt(b.dmg)}
     else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<e.rad);if(e){hit=true;hitFoe(e,b.dmg)}}
     if(hit||b.life<0){S.remove(b.m);B.splice(B.indexOf(b),1)}}
-  for(const u of [...U]){u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<2.5;
+  for(const b of B)if(b.rk)hadap(b.m,b.vel);
+  for(const u of [...U]){if(u.mix)u.mix.update(dt);else u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<3.5;
     if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(MAXI[gun],W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
     if(got||u.m.position.z<-90){S.remove(u.m);U.splice(U.indexOf(u),1)}}
   for(const f of [...FX]){f.life-=dt;f.m.position.addScaledVector(f.vel,dt);if(f.life<0){S.remove(f.m);FX.splice(FX.indexOf(f),1)}}
