@@ -248,7 +248,13 @@ function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));if(goal)S.remo
   resetGuns();schedule();if(lens)S.remove(lens.m);lens=null;star.userData={};thrust=1;score=0;lives=3;hp=100;power=1;rockets=10;time=0;cool=0;spawnT=1;inv=2;startCine(true,home);P.position.copy(cine.dock);show('')}
 function end(t){st='over';if(score>best)localStorage.best=best=score;show(`${t}\nSkor ${score} · Terbaik ${best}\nKlik atau Enter untuk ulang`)}
 
-function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);const rk=home&&!foe&&custom['weaponry/missile1'];const o=rk?rk.clone():m;if(rk){o.scale.setScalar(2.5);o.position.copy(pos);hadap(o,vel)}S.add(o);B.push({m:o,vel,foe,dmg,home,life:3,rk})}
+function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);const rk=home&&!foe&&custom['weaponry/missile1'];const o=rk?berapi(rk):m;if(rk){o.scale.setScalar(2.5);o.position.copy(pos);hadap(o,vel)}S.add(o);B.push({m:o,vel,foe,dmg,home,life:3,rk})}
+// api di ekor missile (hidung model ke +Y)
+const apiGeo=new T.ConeGeometry(1,1,10,1,true);apiGeo.rotateX(Math.PI);apiGeo.translate(0,-.5,0);
+const apiMat=[0xff6a00,0xffee99].map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));
+function berapi(src){const bawah=new T.Box3().setFromObject(src).min.y,o=new T.Group();o.add(src.clone());
+  [[.34,1.8],[.18,1.1]].map(([r,len],i)=>{const m=new T.Mesh(apiGeo,apiMat[i]);m.position.y=bawah+.05;m.scale.set(r,len,r);m.userData.len=len;o.add(m)});return o}
+const kobar=o=>o.children.filter(m=>m.userData.len).forEach(m=>m.scale.y=m.userData.len*(.75+Math.random()*.5));
 const ATAS=new T.Vector3(0,1,0),hadap=(o,v)=>o.quaternion.setFromUnitVectors(ATAS,v.clone().normalize());
 // item drop: ikon menghadap kamera, animasi dari .glb diputar terus
 function ikon(k){const src=custom['misc/'+{hp:'hp_drop',power:'power_drop',rocket:'missile1_drop'}[k]]||(k==='rocket'&&custom['weaponry/missile1']);if(!src)return null;
@@ -335,7 +341,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     else if(belt&&belt.hp>0&&Math.abs(q.x)<150&&q.z>belt.z+curve(q.x)-3){hit=true;hitBelt(b.dmg)}
     else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<e.rad);if(e){hit=true;hitFoe(e,b.dmg)}}
     if(hit||b.life<0){S.remove(b.m);B.splice(B.indexOf(b),1)}}
-  for(const b of B)if(b.rk)hadap(b.m,b.vel);
+  for(const b of B)if(b.rk){hadap(b.m,b.vel);kobar(b.m)}
   for(const u of [...U]){if(u.mix)u.mix.update(dt);else u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<3.5;
     if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(MAXI[gun],W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
     if(got||u.m.position.z<-90){S.remove(u.m);U.splice(U.indexOf(u),1)}}

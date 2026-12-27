@@ -14,7 +14,7 @@ function makeBoss(mult){const m=new T.Group();box(m,10,3,26,0x555b6e,0,0,0);box(
   m.position.set(0,4,185);m.rotation.y=Math.PI;S.add(m);const hp=BOSS_HP*mult;
   const shield=glow(new T.SphereGeometry(15,20,12),0x3399ff,.25);shield.visible=false;m.add(shield);
   boss={m,n:'boss',buff:1,rad:9,hp,max:hp,hit:0,t:0,cool:0,heart,shield,fase:1,bank:hp*BANK,kebal:0,flash:0,wave:0,fx:0};E.push(boss);cd={gun:2,pick:3,mis:0,cage:0,grb:0,wave:0};snd(80,1.2,'sawtooth',.2)}
-function missiles(ports=PORTS){for(const [x,z] of ports){const src=custom['weaponry/missile2'],m=src?src.clone():glow(new T.ConeGeometry(.6,2.2,8),0xff5522);if(src)m.scale.setScalar(2);m.position.copy(boss.m.localToWorld(V(x,0,z)));S.add(m);mis.push({m,sp:8,t:0,v:V(Math.sign(x),0,0)})}snd(300,.5,'sawtooth',.12)}
+function missiles(ports=PORTS){for(const [x,z] of ports){const src=custom['weaponry/missile2'],m=src?berapi(src):glow(new T.ConeGeometry(.6,2.2,8),0xff5522);if(src)m.scale.setScalar(2);m.position.copy(boss.m.localToWorld(V(x,0,z)));S.add(m);mis.push({m,sp:8,t:0,v:V(Math.sign(x),0,0)})}snd(300,.5,'sawtooth',.12)}
 const sumbu=()=>{const a=boss.m.rotation.y;return[V(Math.sin(a),0,Math.cos(a)),V(Math.cos(a),0,-Math.sin(a))]};
 function cage(){const [,sisi]=sumbu();walls={t:0,m:[-1,1].map(()=>{const w=glow(new T.BoxGeometry(1,.6,1),0x8a2be2,.7);S.add(w);return w}),in:Math.abs(P.position.clone().sub(boss.m.position).dot(sisi))<22}}
 // bola charge di kedua sisi boss: tahap 7, 14, 21, 30 detik; mengecil selama menembak (tetap > lebar dinding 2.5)
@@ -54,7 +54,7 @@ function fight(dt){const q=boss.m.position,p=P.position,f=boss.fase;boss.t+=dt*(
   if(near&&cd.grb<=0&&!grb){grb={t:0,m:glow(new T.RingGeometry(.93,1,64),0xffffcc,.9),r:0};grb.m.rotation.x=-Math.PI/2;S.add(grb.m);cd.grb=12}
   boss.heart.material.color.set(grb&&grb.t<1.5?(Math.floor(grb.t*10)%2?0xffffff:0xff2255):0x662233)}
 function skills(dt){const p=P.position;
-  for(const x of [...mis]){x.t+=dt;x.sp=Math.min(60,x.sp+9*dt);const to=p.clone().sub(x.m.position).setY(0),d=to.length();x.v.lerp(to.normalize(),Math.min(1,2.2*dt)).normalize();x.m.position.addScaledVector(x.v,x.sp*dt);x.m.quaternion.setFromUnitVectors(V(0,1,0),x.v);
+  for(const x of [...mis]){x.t+=dt;x.sp=Math.min(60,x.sp+9*dt);const to=p.clone().sub(x.m.position).setY(0),d=to.length();x.v.lerp(to.normalize(),Math.min(1,2.2*dt)).normalize();x.m.position.addScaledVector(x.v,x.sp*dt);x.m.quaternion.setFromUnitVectors(V(0,1,0),x.v);kobar(x.m);
     if(waves.some(v=>v.r>flat(v.m.position,x.m.position))){boom(x.m.position,8);drop(x.m);mis.splice(mis.indexOf(x),1);continue} // gamma wave & GRB menghancurkan missile
     x.dekat=Math.min(x.dekat??1e9,d);const kena=d<2,lolos=x.dekat<9&&d>x.dekat+4; // meledak hanya saat kena atau berhasil dihindari
     if(kena||lolos||x.t>20){if(kena)hurt(15);boom(x.m.position,8);drop(x.m);mis.splice(mis.indexOf(x),1)}}
