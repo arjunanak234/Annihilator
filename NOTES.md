@@ -25,7 +25,8 @@ Kalau catatan ini beda dengan kode, kode yang benar. Perbarui file ini tiap ada 
 
 - Campaign punya pemilih level. Level 1: sabuk asteroid. Level 2: fighter1, lalu fighter2 diperkenalkan (detik 45), lalu gabungan; debris sedikit; tanpa sabuk; selesai setelah musuh habis.
 - Musuh: debris (ukuran 2x), fighter1 (3 HP, peluru), fighter2 (8 HP, 4 peluru lalu 1 missile1: mengejar, lambat, meledak setelah 5 detik). Missile boss (missile2): harus mendekat lalu dihindari, lebih cepat.
-- Gamma Wave dan Arc Tempest tidak menembus sabuk asteroid; GRB menembus sabuk. Ketiganya tidak menembus black hole asli (pocket black hole boleh).
+- Gamma Wave dan Arc Tempest tidak menembus sabuk asteroid, black hole, dan neutron star (pocket black hole boleh). GRB menembus semuanya.
+- Peluru musuh tidak hilang karena waktu, hanya bila keluar arena. Fighter hanya menembak dalam jarak 8x radius tubuhnya. Missile boss dianggap "dekat" pada jarak 18.
 - Ikon drop dimiringkan acak maksimal 35 derajat, tidak pernah terbalik.
 - NMA aktif: hanya cahaya biru mengikuti kontur pesawat. `misc/nanomachine_armor` adalah gambar item di toko, bukan efek di pesawat.
 

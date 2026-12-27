@@ -44,7 +44,7 @@ function fight(dt){const q=boss.m.position,p=P.position,f=boss.fase;boss.t+=dt*(
   const sasar=Math.atan2(p.x-q.x,p.z-q.z)-boss.m.rotation.y,putar=(walls?.45:1.6)*dt;boss.m.rotation.y+=Math.max(-putar,Math.min(putar,Math.atan2(Math.sin(sasar),Math.cos(sasar))));boss.m.updateMatrixWorld();bolaBoss();
   if(q.z>140||boss.kebal>0)return;
   for(const k in cd)cd[k]-=dt;
-  if(cd.gun<=0){cd.gun=1.2;for(const a of [-.18,0,.18]){bullet(q,p.clone().sub(q).setY(0).setLength(34).applyAxisAngle(V(0,1,0),a),true,8);B[B.length-1].life=7}}
+  if(cd.gun<=0){cd.gun=1.2;for(const a of [-.18,0,.18]){bullet(q,p.clone().sub(q).setY(0).setLength(34).applyAxisAngle(V(0,1,0),a),true,8);}}
   // fase 1: missile; fase 2: + kurungan, missile bergelombang; fase 3: dua skill sekaligus, interval missile -20%
   if(cd.pick<=0){const ok=[cd.mis<=0&&'mis',f>1&&cd.cage<=0&&!walls&&'cage'].filter(Boolean).sort(()=>Math.random()-.5).slice(0,f===3?2:1);
     for(const k of ok)if(k==='mis'){if(f===1)missiles();else{boss.wave=3;cd.wave=0}cd.mis=f===3?8:10}else{cage();cd.cage=30}
@@ -55,8 +55,8 @@ function fight(dt){const q=boss.m.position,p=P.position,f=boss.fase;boss.t+=dt*(
   boss.heart.material.color.set(grb&&grb.t<1.5?(Math.floor(grb.t*10)%2?0xffffff:0xff2255):0x662233)}
 function skills(dt){const p=P.position;
   for(const x of [...mis]){x.t+=dt;x.sp=Math.min(60,x.sp+9*dt);const to=p.clone().sub(x.m.position).setY(0),d=to.length();x.v.lerp(to.normalize(),Math.min(1,2.2*dt)).normalize();x.m.position.addScaledVector(x.v,x.sp*dt);x.m.quaternion.setFromUnitVectors(V(0,1,0),x.v);kobar(x.m);
-    if(waves.some(v=>v.r>flat(v.m.position,x.m.position)&&!terhalang(v.m.position,x.m.position,!v.burst))){boom(x.m.position,8);drop(x.m);mis.splice(mis.indexOf(x),1);continue} // gamma wave & GRB menghancurkan missile
-    x.dekat=Math.min(x.dekat??1e9,d);const kena=d<2,lolos=x.dekat<9&&d>x.dekat+4; // meledak hanya saat kena atau berhasil dihindari
+    if(waves.some(v=>v.r>flat(v.m.position,x.m.position)&&(v.burst||!terhalang(v.m.position,x.m.position)))){boom(x.m.position,8);drop(x.m);mis.splice(mis.indexOf(x),1);continue} // gamma wave & GRB menghancurkan missile
+    x.dekat=Math.min(x.dekat??1e9,d);const kena=d<2,lolos=x.dekat<18&&d>x.dekat+4; // meledak hanya saat kena atau berhasil dihindari
     if(kena||lolos||x.t>20){if(kena)hurt(15);boom(x.m.position,8);drop(x.m);mis.splice(mis.indexOf(x),1)}}
   if(walls&&boss){
     walls.t+=dt;const on=walls.t>1,[maju,sisi]=sumbu(),len=220;

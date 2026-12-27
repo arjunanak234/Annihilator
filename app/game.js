@@ -92,12 +92,12 @@ function petir(a,z,titik,tebal){let p=a;const n=7;for(let i=1;i<=n;i++){const q=
     const d=q.clone().sub(p),s=new T.Vector3(d.z,0,-d.x).setLength(tebal);titik.push(p.clone().add(s),p.clone().sub(s),q.clone().add(s),p.clone().sub(s),q.clone().sub(s),q.clone().add(s));p=q}}
 function zap(){const w=W[5],lv=Math.min(MAXI[5],w.p),dari=P.position.clone().addScaledVector(aim,2.2),titik=[];
   const jauh=JANGKAU*(1+.2*lv),jarak=e=>Math.max(0,flat(P.position,e.m.position)-e.rad);
-  const kena=E.filter(e=>{const d=e.m.position.clone().sub(P.position).setY(0);return jarak(e)<jauh&&!terhalang(P.position,e.m.position,true)&&d.angleTo(aim)<KIPAS+Math.atan2(e.rad,d.length())}).sort((a,b)=>jarak(a)-jarak(b)).slice(0,2+2*lv);
+  const kena=E.filter(e=>{const d=e.m.position.clone().sub(P.position).setY(0);return jarak(e)<jauh&&!terhalang(P.position,e.m.position)&&d.angleTo(aim)<KIPAS+Math.atan2(e.rad,d.length())}).sort((a,b)=>jarak(a)-jarak(b)).slice(0,2+2*lv);
   const dmg=(6*Math.min(3,lv)+BONUS_ARC/Math.max(1,kena.length))/rateOf({...w,ur:0,hot:false})*dmgOf(w);
   for(const e of kena){petir(dari,e.m.position.clone(),titik,.22);petir(dari,e.m.position.clone(),titik,.07);hitFoe(e,dmg*Math.max(.1,1-jarak(e)/jauh))}
   if(!kena.length&&belt&&belt.hp>0){const d=belt.z+curve(P.position.x)-P.position.z;const titikSabuk=P.position.clone().setZ(P.position.z+d);if(d>0&&d<jauh&&aim.z>.8&&!terhalang(P.position,titikSabuk,false)){petir(dari,titikSabuk,titik,.22);hitBelt(dmg*Math.max(.1,1-d/jauh))}}
   // cabang acak: hiasan saja, tidak memberi damage
-  for(let i=0;i<5;i++){const a=(Math.random()-.5)*2*KIPAS,r=8+Math.random()*30;const ujung=dari.clone().addScaledVector(aim.clone().applyAxisAngle(new T.Vector3(0,1,0),a),r);if(!terhalang(dari,ujung,true))petir(dari,ujung,titik,.06)}
+  for(let i=0;i<5;i++){const a=(Math.random()-.5)*2*KIPAS,r=8+Math.random()*30;const ujung=dari.clone().addScaledVector(aim.clone().applyAxisAngle(new T.Vector3(0,1,0),a),r);if(!terhalang(dari,ujung))petir(dari,ujung,titik,.06)}
   if(!kilat){kilat=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0x88ddff,side:T.DoubleSide,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));kilat.frustumCulled=false;S.add(kilat)}
   kilat.geometry.dispose();kilat.geometry=new T.BufferGeometry().setFromPoints(titik);kilat.visible=true;clearTimeout(kilat.padam);kilat.padam=setTimeout(()=>kilat.visible=false,130);if(Math.random()<.4)snd(900+Math.random()*900,.05,'sawtooth',.03)}
 // Absolute Zero: menyerap panas musuh. Cincin merah mengecil ke pesawat, musuh yang dilewati melambat 5 detik
@@ -159,9 +159,9 @@ function guns(dt){const trig=mouse.down||keys.KeyJ;
   if(gun!==4&&trig&&w.cool<=0&&!(w.lock>0)&&(gun!==6||w.heat<=0)){fire();if(!w.hot){w.heat+=HEAT[gun];if(w.heat>=100){w.heat=100;w.hot=true;w.lock=2;snd(120,.5,'sawtooth',.1)}}}
   for(const v of [...waves]){v.r+=v.speed*dt;v.m.visible=v.r>0;v.m.scale.setScalar(Math.max(.01,v.r));v.m.material.opacity=1-v.r/(v.max+1);potong(v);
     const at=d=>v.dmg*Math.max(.1,1-d/v.max);
-    for(const e of [...E]){const d=flat(v.m.position,e.m.position);if(!v.seen.has(e)&&d<v.r&&!terhalang(v.m.position,e.m.position,!v.burst)){v.seen.add(e);hitFoe(e,at(d))}}
-    if(star.visible&&flat(v.m.position,star.position)<v.r&&!terhalang(v.m.position,star.position,!v.burst))star.userData.hit=v.seen.has(star)?star.userData.hit:(v.seen.add(star),time);
-    if(belt&&belt.hp>0&&!v.seen.has(belt)&&v.m.position.z+v.r>belt.z+curve(v.m.position.x)-3&&!terhalang(v.m.position,new T.Vector3(v.m.position.x,4,belt.z+curve(v.m.position.x)),false)){v.seen.add(belt);hitBelt(at(Math.max(0,belt.z-v.m.position.z)))}
+    for(const e of [...E]){const d=flat(v.m.position,e.m.position);if(!v.seen.has(e)&&d<v.r&&(v.burst||!terhalang(v.m.position,e.m.position))){v.seen.add(e);hitFoe(e,at(d))}}
+    if(star.visible&&flat(v.m.position,star.position)<v.r&&(v.burst||!terhalang(v.m.position,star.position)))star.userData.hit=v.seen.has(star)?star.userData.hit:(v.seen.add(star),time);
+    if(belt&&belt.hp>0&&!v.seen.has(belt)&&v.m.position.z+v.r>belt.z+curve(v.m.position.x)-3&&(v.burst||!terhalang(v.m.position,new T.Vector3(v.m.position.x,4,belt.z+curve(v.m.position.x)),false))){v.seen.add(belt);hitBelt(at(Math.max(0,belt.z-v.m.position.z)))}
     if(v.r>v.max){S.remove(v.m);waves.splice(waves.indexOf(v),1)}}
   for(const b of [...beams]){b.life-=dt;if(b.life<0){S.remove(b.m);beams.splice(beams.indexOf(b),1)}}}
 
@@ -269,7 +269,7 @@ function start(){[...E,...B,...FX,...U,...EM].forEach(o=>S.remove(o.m));EM=[];if
   resetGuns();schedule();if(lens)S.remove(lens.m);lens=null;star.userData={};thrust=1;score=0;lives=3;hp=100;power=1;rockets=10;time=0;cool=0;spawnT=1;inv=2;startCine(true,home);P.position.copy(cine.dock);show('')}
 function end(t){st='over';if(score>best)localStorage.best=best=score;show(`${t}\nSkor ${score} · Terbaik ${best}\nKlik atau Enter untuk ulang`)}
 
-function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);const rk=home&&!foe&&custom['weaponry/missile1'];const o=rk?berapi(rk):m;if(rk){o.scale.setScalar(2.5);o.position.copy(pos);hadap(o,vel)}S.add(o);B.push({m:o,vel,foe,dmg,home,life:3,rk})}
+function bullet(pos,vel,foe,dmg=1,home=false){const m=new T.Mesh(new T.SphereGeometry(home?.4:.22,6,4),new T.MeshBasicMaterial({color:foe?0xff5533:home?0xffffff:0xffee55}));m.position.copy(pos);const rk=home&&!foe&&custom['weaponry/missile1'];const o=rk?berapi(rk):m;if(rk){o.scale.setScalar(2.5);o.position.copy(pos);hadap(o,vel)}S.add(o);B.push({m:o,vel,foe,dmg,home,life:foe?60:3,rk})}
 // api di ekor missile (hidung model ke +Y)
 const apiGeo=new T.ConeGeometry(1,1,10,1,true);apiGeo.rotateX(Math.PI);apiGeo.translate(0,-.5,0);
 const apiMat=[0xff6a00,0xffee99].map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));
@@ -291,17 +291,20 @@ function missileMusuh(pos,arah){const src=custom['weaponry/missile1'],m=src?bera
   m.position.copy(pos);const h=Math.atan2(arah.x,arah.z);hadap(m,arah);S.add(m);EM.push({m,h,t:0});snd(300,.4,'sawtooth',.08)}
 function missileMusuhGerak(dt){for(const x of [...EM]){x.t+=dt;const q=x.m.position,ke=P.position.clone().sub(q),beda=Math.atan2(ke.x,ke.z)-x.h;
     x.h+=Math.max(-1.6*dt,Math.min(1.6*dt,Math.atan2(Math.sin(beda),Math.cos(beda))));const v=new T.Vector3(Math.sin(x.h),0,Math.cos(x.h));q.addScaledVector(v,22*dt);hadap(x.m,v);kobar(x.m);
-    const kena=flat(q,P.position)<2,sapu=waves.some(w=>w.r>flat(w.m.position,q)&&!terhalang(w.m.position,q,!w.burst));
+    const kena=flat(q,P.position)<2,sapu=waves.some(w=>w.r>flat(w.m.position,q)&&(w.burst||!terhalang(w.m.position,q)));
     if(kena||sapu||x.t>5||hole.visible&&flat(q,hole.position)<CFG.hole){if(kena)hurt(15);boom(q,8);S.remove(x.m);EM.splice(EM.indexOf(x),1)}}}
-// gelombang & petir tidak menembus black hole asli (pocket black hole boleh). Sabuk asteroid juga menghalangi, kecuali GRB
-function terhalang(a,b,sabuk){if(hole.visible){const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz,k=L?((hole.position.x-a.x)*dx+(hole.position.z-a.z)*dz)/L:0;
-    if(k>0&&k<1&&Math.hypot(a.x+dx*k-hole.position.x,a.z+dz*k-hole.position.z)<hole.scale.x*2.5)return true}
-  if(sabuk&&belt&&belt.hp>0&&Math.abs(b.x)<150){const sisi=q=>q.z>belt.z+curve(q.x);return sisi(a)!==sisi(b)}
+// Gamma Wave & Arc Tempest tidak menembus black hole asli, neutron star, dan sabuk asteroid. GRB menembus semuanya.
+// (pocket black hole tidak menghalangi)
+function terhalang(a,b,pakaiSabuk=true){const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz;
+  for(const [o,k] of [[hole,2.5],[star,2],...netron.map(s=>[s,2])]){if(!o.visible||o.position===b||!L)continue;
+    const t=((o.position.x-a.x)*dx+(o.position.z-a.z)*dz)/L;
+    if(t>0&&t<1&&Math.hypot(a.x+dx*t-o.position.x,a.z+dz*t-o.position.z)<o.scale.x*k)return true}
+  if(pakaiSabuk&&belt&&belt.hp>0&&Math.abs(b.x)<150){const sisi=q=>q.z>belt.z+curve(q.x);return sisi(a)!==sisi(b)}
   return false}
 // bagian cincin yang terhalang tidak digambar
-function potong(v){const geo=v.m.geometry,asli=geo.userData.asli||(geo.userData.asli=Array.from(geo.index.array)),n=geo.parameters.thetaSegments,o=v.m.position,idx=[];
-  for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2,q=new T.Vector3(o.x+Math.cos(a)*v.r,o.y,o.z-Math.sin(a)*v.r);if(!terhalang(o,q,!v.burst))idx.push(...asli.slice(i*6,i*6+6))}
-  geo.setIndex(idx)}
+function potong(v){if(v.burst)return;const geo=v.m.geometry,asli=geo.userData.asli||(geo.userData.asli=Array.from(geo.index.array)),n=geo.parameters.thetaSegments,o=v.m.position,idx=geo.index.array;let isi=0;
+  for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2,q=new T.Vector3(o.x+Math.cos(a)*v.r,o.y,o.z-Math.sin(a)*v.r);if(!terhalang(o,q))for(let k=0;k<6;k++)idx[isi++]=asli[i*6+k]}
+  geo.index.needsUpdate=true;geo.setDrawRange(0,isi)}
 function missile(){if(st!=='play'||rockets<1)return;rockets--;bullet(P.position,aim.clone().multiplyScalar(30),false,8,true);snd(300,.4,'sawtooth')}
 function boom(p,n=14){for(let i=0;i<n;i++){const m=box(S,.4,.4,.4,i%2?0xff8822:0xffdd44);m.position.copy(p);FX.push({m,life:.6,vel:new T.Vector3().randomDirection().multiplyScalar(12)})}snd(160,.35,'sawtooth',.08)}
 // api musuh: satu di belakang-tengah, geometri & material dipakai bersama supaya ringan
@@ -368,10 +371,10 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-200)l.position.z=0}
   for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n.startsWith('fighter');e.slowT-=dt;const k=e.slowT>0?1-e.slow:1;if(e.frost&&!(e.slowT>0)){e.frost.forEach(c=>c.parent&&c.parent.remove(c));e.frost=null}
     if(e.n==='boss')continue;e.t+=dt*k;e.cool-=dt*k;
-    if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:30,go=far>keep?(e.pirate?17:12):far<keep-5?-8:0;
+    if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:18,go=far>keep?(e.pirate?17:12):far<keep-5?-8:0;
       q.addScaledVector(to,go*dt*k);q.x+=to.z*e.side*6*dt*k;q.z-=to.x*e.side*6*dt*k;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt*k;e.m.rotation.x+=dt*.5*k;e.m.rotation.y+=dt*.3*k}
     const d=p.clone().sub(q);
-    if(fly&&e.cool<=0&&d.length()<70){e.cool=2;if(e.n==='fighter2'&&++e.tembak%5===0)missileMusuh(q,d);else bullet(q,d.clone().setLength(16),true,10)}
+    if(fly&&e.cool<=0&&d.length()<e.rad*8){e.cool=2;if(e.n==='fighter2'&&++e.tembak%5===0)missileMusuh(q,d);else bullet(q,d.clone().setLength(16),true,10)}
     if(d.length()<e.rad+.4){hurt(fly?30:12);kill(e);continue}
     if(!fly&&q.z<-90){S.remove(e.m);E.splice(E.indexOf(e),1)}}
   missileMusuhGerak(dt);
@@ -384,7 +387,7 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
     else if(b.foe){if(q.distanceTo(P.position)<1.4){hurt(b.dmg);hit=true}}
     else if(belt&&belt.hp>0&&Math.abs(q.x)<150&&q.z>belt.z+curve(q.x)-3){hit=true;hitBelt(b.dmg)}
     else{const e=E.find(e=>Math.hypot(q.x-e.m.position.x,q.z-e.m.position.z)<e.rad);if(e){hit=true;hitFoe(e,b.dmg)}}
-    if(hit||b.life<0){S.remove(b.m);B.splice(B.indexOf(b),1)}}
+    if(hit||b.life<0||b.foe&&(Math.abs(q.x)>200||q.z<-90||q.z>230)){S.remove(b.m);B.splice(B.indexOf(b),1)}}
   for(const b of B)if(b.rk){hadap(b.m,b.vel);kobar(b.m)}
   for(const u of [...U]){if(u.mix)u.mix.update(dt);else u.m.rotation.y+=3*dt;u.m.position.z-=7*dt;const got=u.m.position.distanceTo(P.position)<3.5;
     if(got){if(u.k==='hp')hp=Math.min(100,hp+40);else if(u.k==='power')W[gun].p=Math.min(MAXI[gun],W[gun].p+1);else rockets+=5;snd(1200,.2,'sine',.08)}
