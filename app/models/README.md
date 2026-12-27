@@ -1,4 +1,4 @@
-Model: player, fighter, debris, asteroid, station_start, station_end (.glb)
+Model: player, enemy/fighter1, enemy/fighter2, debris, asteroid, station_start, station_end (.glb)
 Skala 1 unit = 1 meter, Y ke atas, hidung ke +Z.
 asteroid.glb: 3-5 mesh variasi, radius sekitar 1 m, di-reset transform-nya.
 
@@ -19,3 +19,9 @@ Perlu disambungkan di kode setelah diupload:
 | pocket_black_hole.glb | item black hole | radius 1 m |
 | pickup_hp.glb, pickup_power.glb, pickup_rocket.glb | item jatuhan | 1 m |
 | gamma_ray_burst.glb, nano_armor.glb | opsional, untuk tampilan item | 1 m |
+
+## Musuh (models/enemy/, hidung +Z)
+| File | Status | Perilaku |
+|---|---|---|
+| enemy/fighter1.glb | ada | mengejar/mengitari, menembak peluru |
+| enemy/fighter2.glb | belum ada | seperti fighter1, lebih tebal, tiap tembakan ke-5 missile pengejar |

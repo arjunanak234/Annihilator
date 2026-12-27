@@ -55,7 +55,7 @@ function fight(dt){const q=boss.m.position,p=P.position,f=boss.fase;boss.t+=dt*(
   boss.heart.material.color.set(grb&&grb.t<1.5?(Math.floor(grb.t*10)%2?0xffffff:0xff2255):0x662233)}
 function skills(dt){const p=P.position;
   for(const x of [...mis]){x.t+=dt;x.sp=Math.min(60,x.sp+9*dt);const to=p.clone().sub(x.m.position).setY(0),d=to.length();x.v.lerp(to.normalize(),Math.min(1,2.2*dt)).normalize();x.m.position.addScaledVector(x.v,x.sp*dt);x.m.quaternion.setFromUnitVectors(V(0,1,0),x.v);kobar(x.m);
-    if(waves.some(v=>v.r>flat(v.m.position,x.m.position))){boom(x.m.position,8);drop(x.m);mis.splice(mis.indexOf(x),1);continue} // gamma wave & GRB menghancurkan missile
+    if(waves.some(v=>v.r>flat(v.m.position,x.m.position)&&!terhalang(v.m.position,x.m.position,!v.burst))){boom(x.m.position,8);drop(x.m);mis.splice(mis.indexOf(x),1);continue} // gamma wave & GRB menghancurkan missile
     x.dekat=Math.min(x.dekat??1e9,d);const kena=d<2,lolos=x.dekat<9&&d>x.dekat+4; // meledak hanya saat kena atau berhasil dihindari
     if(kena||lolos||x.t>20){if(kena)hurt(15);boom(x.m.position,8);drop(x.m);mis.splice(mis.indexOf(x),1)}}
   if(walls&&boss){

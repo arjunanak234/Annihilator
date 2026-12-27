@@ -31,13 +31,17 @@ function makeBelt(){rocks.forEach(r=>S.remove(r));rocks=[];
   for(const [geo,m] of v){const im=new T.InstancedMesh(geo,m,n);im.frustumCulled=false;
     for(let i=0;i<n;i++){const x=left+Math.random()*(right-left);o.position.set(x,2+Math.random()*4,curve(x)+(Math.random()-.5)*(4+Math.random()*4));o.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);o.scale.setScalar(.5+Math.random()*1.1);o.updateMatrix();im.setMatrixAt(i,o.matrix)}
     im.visible=false;S.add(im);rocks.push(im)}}
-for(const n of [...Object.keys(make),'asteroid','abandoned_space_market','weaponry/missile1','weaponry/missile2','misc/hp_drop','misc/power_drop','misc/missile1_drop']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;
+for(const n of [...Object.keys(make),'asteroid','abandoned_space_market','weaponry/missile1','weaponry/missile2','misc/hp_drop','misc/power_drop','misc/missile1_drop','misc/nanomachine_armor','enemy/fighter1','enemy/fighter2']){const b=window.readModel&&readModel(n);if(b)new T.GLTFLoader().parse(b,'',g=>{custom[n]=g.scene;g.scene.animations=g.animations;
   // model kecil (missile, item drop) diterangkan supaya kelihatan di latar gelap
-  if(n.includes('/'))g.scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m.isMeshStandardMaterial)return;m.metalness=Math.min(m.metalness,.2);
+  if(n.startsWith('weaponry')||n.startsWith('misc'))g.scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m.isMeshStandardMaterial)return;m.metalness=Math.min(m.metalness,.2);
     if(n.startsWith('misc')&&!m.map){const h={h:0,s:0,l:0};m.color.getHSL(h);if(h.s>.1)m.color.setHSL(h.h,1,.45)}m.emissive.copy(m.color).multiplyScalar(n.startsWith('misc')?1.2:.35);m.emissiveMap=m.map});if(n.startsWith('abandoned')||n.startsWith('station'))g.scene.traverse(o=>{const m=o.material;if(o.isMesh&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness,.2);if(!m.userData.boost&&m.emissive.getHex())return; // emission dari Blender dipertahankan
   m.userData.boost=1;m.emissive.copy(m.color).multiplyScalar(.3).addScalar(.07);m.emissiveMap=m.map}});g.scene.traverse(o=>{if(o.isMesh&&o.material.metalness===1&&!o.material.envMap){o.material.metalness=0;if(!o.material.name&&!o.material.map)o.material.color.set(0xc8ced8)}});const pad=g.scene.getObjectByName('dock_platform');if(pad?.material?.map){const t=pad.material.map,c=document.createElement('canvas'),k=c.getContext('2d');c.width=t.image.width;c.height=t.image.height;k.fillStyle='#8a909c';k.fillRect(0,0,c.width,c.height);k.drawImage(t.image,0,0);t.image=c;t.needsUpdate=true} // bagian transparan gambar platform jangan jadi hitam
   if(n==='player'&&P){S.remove(P);P=build('player');S.add(P)}},e=>console.error('Model '+n+' gagal dimuat: '+e.message))}
-const build=n=>custom[n]?custom[n].clone():make[n]();
+// musuh ada di models/enemy/. Selama fighter2.glb belum ada: fighter1 diwarnai jingga dan sedikit lebih besar
+function build(n){if(n==='fighter'&&custom['enemy/fighter1'])return custom['enemy/fighter1'].clone();
+  if(n==='fighter2'){if(custom['enemy/fighter2'])return custom['enemy/fighter2'].clone();const o=build('fighter'),g=new T.Group();
+    o.traverse(c=>{if(c.isMesh){c.material=c.material.clone();c.material.color.lerp(new T.Color(0xff8800),.7)}});o.scale.multiplyScalar(1.3);g.add(o);return g}
+  return custom[n]?custom[n].clone():make[n]()}
 
 // latar luar angkasa
 function stars(n,size){const g=new T.BufferGeometry(),a=[];for(let i=0;i<n;i++)a.push((Math.random()-.5)*720,-8-Math.random()*20,Math.random()*600-200);g.setAttribute('position',new T.Float32BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:0xffffff,size,sizeAttenuation:false}));S.add(p);return p}
@@ -88,12 +92,12 @@ function petir(a,z,titik,tebal){let p=a;const n=7;for(let i=1;i<=n;i++){const q=
     const d=q.clone().sub(p),s=new T.Vector3(d.z,0,-d.x).setLength(tebal);titik.push(p.clone().add(s),p.clone().sub(s),q.clone().add(s),p.clone().sub(s),q.clone().sub(s),q.clone().add(s));p=q}}
 function zap(){const w=W[5],lv=Math.min(MAXI[5],w.p),dari=P.position.clone().addScaledVector(aim,2.2),titik=[];
   const jauh=JANGKAU*(1+.2*lv),jarak=e=>Math.max(0,flat(P.position,e.m.position)-e.rad);
-  const kena=E.filter(e=>{const d=e.m.position.clone().sub(P.position).setY(0);return jarak(e)<jauh&&d.angleTo(aim)<KIPAS+Math.atan2(e.rad,d.length())}).sort((a,b)=>jarak(a)-jarak(b)).slice(0,2+2*lv);
+  const kena=E.filter(e=>{const d=e.m.position.clone().sub(P.position).setY(0);return jarak(e)<jauh&&!terhalang(P.position,e.m.position,true)&&d.angleTo(aim)<KIPAS+Math.atan2(e.rad,d.length())}).sort((a,b)=>jarak(a)-jarak(b)).slice(0,2+2*lv);
   const dmg=(6*Math.min(3,lv)+BONUS_ARC/Math.max(1,kena.length))/rateOf({...w,ur:0,hot:false})*dmgOf(w);
   for(const e of kena){petir(dari,e.m.position.clone(),titik,.22);petir(dari,e.m.position.clone(),titik,.07);hitFoe(e,dmg*Math.max(.1,1-jarak(e)/jauh))}
-  if(!kena.length&&belt&&belt.hp>0){const d=belt.z+curve(P.position.x)-P.position.z;if(d>0&&d<jauh&&aim.z>.8)hitBelt(dmg*Math.max(.1,1-d/jauh))}
+  if(!kena.length&&belt&&belt.hp>0){const d=belt.z+curve(P.position.x)-P.position.z;const titikSabuk=P.position.clone().setZ(P.position.z+d);if(d>0&&d<jauh&&aim.z>.8&&!terhalang(P.position,titikSabuk,false)){petir(dari,titikSabuk,titik,.22);hitBelt(dmg*Math.max(.1,1-d/jauh))}}
   // cabang acak: hiasan saja, tidak memberi damage
-  for(let i=0;i<5;i++){const a=(Math.random()-.5)*2*KIPAS,r=8+Math.random()*30;petir(dari,dari.clone().addScaledVector(aim.clone().applyAxisAngle(new T.Vector3(0,1,0),a),r),titik,.06)}
+  for(let i=0;i<5;i++){const a=(Math.random()-.5)*2*KIPAS,r=8+Math.random()*30;const ujung=dari.clone().addScaledVector(aim.clone().applyAxisAngle(new T.Vector3(0,1,0),a),r);if(!terhalang(dari,ujung,true))petir(dari,ujung,titik,.06)}
   if(!kilat){kilat=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0x88ddff,side:T.DoubleSide,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));kilat.frustumCulled=false;S.add(kilat)}
   kilat.geometry.dispose();kilat.geometry=new T.BufferGeometry().setFromPoints(titik);kilat.visible=true;clearTimeout(kilat.padam);kilat.padam=setTimeout(()=>kilat.visible=false,130);if(Math.random()<.4)snd(900+Math.random()*900,.05,'sawtooth',.03)}
 // Absolute Zero: menyerap panas musuh. Cincin merah mengecil ke pesawat, musuh yang dilewati melambat 5 detik
@@ -153,25 +157,28 @@ function guns(dt){const trig=mouse.down||keys.KeyJ;
   hadron(dt,trig);hadronOrbs();const w=W[gun];
   beku(dt);
   if(gun!==4&&trig&&w.cool<=0&&!(w.lock>0)&&(gun!==6||w.heat<=0)){fire();if(!w.hot){w.heat+=HEAT[gun];if(w.heat>=100){w.heat=100;w.hot=true;w.lock=2;snd(120,.5,'sawtooth',.1)}}}
-  for(const v of [...waves]){v.r+=v.speed*dt;v.m.visible=v.r>0;v.m.scale.setScalar(Math.max(.01,v.r));v.m.material.opacity=1-v.r/(v.max+1);
+  for(const v of [...waves]){v.r+=v.speed*dt;v.m.visible=v.r>0;v.m.scale.setScalar(Math.max(.01,v.r));v.m.material.opacity=1-v.r/(v.max+1);potong(v);
     const at=d=>v.dmg*Math.max(.1,1-d/v.max);
-    for(const e of [...E]){const d=flat(v.m.position,e.m.position);if(!v.seen.has(e)&&d<v.r){v.seen.add(e);hitFoe(e,at(d))}}
-    if(star.visible&&flat(v.m.position,star.position)<v.r)star.userData.hit=v.seen.has(star)?star.userData.hit:(v.seen.add(star),time);
-    if(belt&&belt.hp>0&&!v.seen.has(belt)&&v.m.position.z+v.r>belt.z+curve(v.m.position.x)-3){v.seen.add(belt);hitBelt(at(Math.max(0,belt.z-v.m.position.z)))}
+    for(const e of [...E]){const d=flat(v.m.position,e.m.position);if(!v.seen.has(e)&&d<v.r&&!terhalang(v.m.position,e.m.position,!v.burst)){v.seen.add(e);hitFoe(e,at(d))}}
+    if(star.visible&&flat(v.m.position,star.position)<v.r&&!terhalang(v.m.position,star.position,!v.burst))star.userData.hit=v.seen.has(star)?star.userData.hit:(v.seen.add(star),time);
+    if(belt&&belt.hp>0&&!v.seen.has(belt)&&v.m.position.z+v.r>belt.z+curve(v.m.position.x)-3&&!terhalang(v.m.position,new T.Vector3(v.m.position.x,4,belt.z+curve(v.m.position.x)),false)){v.seen.add(belt);hitBelt(at(Math.max(0,belt.z-v.m.position.z)))}
     if(v.r>v.max){S.remove(v.m);waves.splice(waves.indexOf(v),1)}}
   for(const b of [...beams]){b.life-=dt;if(b.life<0){S.remove(b.m);beams.splice(beams.indexOf(b),1)}}}
 
 // kurva spawn: intensitas tiap 10 detik (0-90). Jumlah tetap, waktunya acak mengikuti kurva
 const WAVE={debris:{n:110,c:[8,10,9,7,5,3,2,2,1,1]},fighter:{n:80,c:[0,0,0,2,4,7,4,8,5,9]}};
 let queue=[],lens=null;const ITEM={lens:500,grb:800};
-function schedule(){queue=[];for(const k in WAVE){const {n,c}=WAVE[k],area=c.slice(1).map((v,i)=>(v+c[i])/2),sum=area.reduce((a,b)=>a+b,0);
+// level 2: fighter1 di awal, fighter2 diperkenalkan di tengah, gabungan di akhir; debris sedikit sepanjang level
+function jadwal2(){const isi=(k,n,a,b)=>{for(let i=0;i<n;i++)queue.push({k,t:a+(i+Math.random()*.6)*(b-a)/n})};
+  isi('debris',30,0,105);isi('fighter',20,3,40);queue.push({k:'fighter2',t:45});isi('fighter2',5,54,70);isi('fighter',18,75,105);isi('fighter2',8,78,105)}
+function schedule(){queue=[];if(mode==='campaign'&&level===2){jadwal2();queue.sort((a,b)=>a.t-b.t);return}for(const k in WAVE){const {n,c}=WAVE[k],area=c.slice(1).map((v,i)=>(v+c[i])/2),sum=area.reduce((a,b)=>a+b,0);
   for(let j=0;j<n;j++){let u=(j+Math.random())/n*sum,i=0;while(i<area.length-1&&u>area[i])u-=area[i++];
     const a=c[i],b=c[i+1],f=area[i]?u/area[i]:0,x=a===b?f:(Math.sqrt(a*a+(b*b-a*a)*f)-a)/(b-a);queue.push({k,t:(i+x)*10})}}
   queue.sort((a,b)=>a.t-b.t)}
 function ring(p,c){const m=new T.Mesh(new T.RingGeometry(.92,1,48),new T.MeshBasicMaterial({color:c,side:T.DoubleSide,transparent:true}));m.rotation.x=-Math.PI/2;m.position.copy(p);S.add(m);return m}
 // survival memakai stok dari market; campaign level 1 masih beli langsung
 function item(k){const stock=mode==='survival';if(st!=='play')return;if(stock?!bag[k]:score<ITEM[k]){note={t:stock?'Stok habis, beli di market':`POINT kurang (butuh ${ITEM[k]})`,until:time+2};return}const pay=()=>stock?bag[k]--:score-=ITEM[k];
-  if(k==='grb'){pay();waves.push({m:ring(P.position,0xffffff),r:1,dmg:60,max:45,speed:40,seen:new Set()});snd(80,1,'sawtooth',.15);return}
+  if(k==='grb'){pay();waves.push({m:ring(P.position,0xffffff),burst:true,r:1,dmg:60,max:45,speed:40,seen:new Set()});snd(80,1,'sawtooth',.15);return}
   ray.setFromCamera(mouse.v,C);const h=ray.ray.intersectPlane(plane,new T.Vector3());if(!h||lens)return;pay();
   const m=new T.Mesh(new T.SphereGeometry(1.2,20,12),new T.MeshBasicMaterial({color:0}));m.add(ring(new T.Vector3(),0xaa66ff));m.children[0].scale.setScalar(1.8);S.add(m);m.position.copy(h);lens={m,life:6};snd(60,.8,'sine',.15)}
 function pull(q,v,c,k,dt){const d=flat(q,c);if(d<12&&d>.01){v.x+=(c.x-q.x)*k*(1-d/12)*dt/d;v.z+=(c.z-q.z)*k*(1-d/12)*dt/d}}
@@ -193,6 +200,13 @@ function flame(x,z,r,len,color,booster){const g=new T.ConeGeometry(r,1,10,1,true
   add(color,1,.8);add(0xffffff,.5,.9)}
 for(const x of [.2,.59,.98])for(const s of [-1,1])flame(x*s,-2.11,.17,1.3,0x33aaff);
 for(const s of [-1,1])flame(1.6*s,-1.16,.3,3.2,0xff7722,true);
+// Nano Machine Armor aktif: awan nano dari .glb menyelimuti pesawat (pesawat contoh di dalam file tidak ikut)
+let nano=null;
+function baju(){const src=custom['misc/nanomachine_armor'],awan=src&&src.getObjectByName('Plane');if(!awan)return;
+  if(!nano){nano=awan.clone();nano.traverse(o=>{if(o.isMesh){o.material=o.material.clone();Object.assign(o.material,{transparent:true,depthWrite:false,side:T.DoubleSide});o.material.color.set(0x0b0f1a);o.material.emissive?.set(0x23477f)}});S.add(nano)}
+  nano.visible=!!bag.nma&&!!P&&P.visible&&(st==='play'||st==='pause'||st==='cine');if(!nano.visible)return;
+  nano.position.copy(P.position);nano.position.y-=.3;nano.quaternion.copy(P.quaternion);nano.scale.setScalar(4.5*(1+.05*Math.sin(time*5))); // di file, pesawat contohnya cuma selebar 1 m
+  nano.traverse(o=>{if(o.isMesh)o.material.opacity=.55+.15*Math.sin(time*7)})}
 function flames(){exhaust.visible=!!P&&P.visible&&st!=='menu';if(!exhaust.visible)return;exhaust.position.copy(P.position);exhaust.quaternion.copy(P.quaternion);
   const boost=keys.ShiftLeft||keys.ShiftRight,move=keys.KeyW||keys.ArrowUp?1.4:keys.KeyS||keys.ArrowDown?.6:1;
   for(const m of exhaust.children){m.visible=!m.userData.booster||!!boost;m.scale.z=m.userData.len*move*thrust*(.85+Math.random()*.3)}}
@@ -200,7 +214,7 @@ function flames(){exhaust.visible=!!P&&P.visible&&st!=='menu';if(!exhaust.visibl
 const vel=new T.Vector3();let yaw=0,roll=0;
 
 // landasan: pintu memakai animasi 'door_open' dan titik 'dock' dari .glb bila ada
-let cine=null,thrust=1,mode='campaign',nextShop=0,bag={lens:0,grb:0,nma:0,armor:0};
+let cine=null,thrust=1,level=1,mode='campaign',nextShop=0,bag={lens:0,grb:0,nma:0,armor:0};
 const ease=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};
 // api jet di bawah station: di Empty 'jet...' bila ada, kalau tidak di empat sudut
 function jets(o){o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),at=[];
@@ -222,7 +236,7 @@ function playCine(dt){const c=cine,t=c.t+=dt,d=c.dock,above=d.clone().setY(4);le
   else{c.station.userData.door(ease(t,0,1.5)-ease(t,4.8,6.2));const a=ease(t,0,2.5),down=ease(t,2.7,4.6);
     P.position.lerpVectors(c.from,above,a);if(down>0)P.position.lerpVectors(above,d,down);yaw=c.yaw*(1-a);roll=c.roll*(1-a);thrust=1-.85*ease(t,1,4);end_=6.5}
   P.rotation.order='YXZ';P.rotation.set(0,yaw,roll);P.visible=true;
-  if(t>=end_){cine=null;thrust=1;if(c.out){P.position.copy(above);st='play'}else end('LEVEL 1 SELESAI!')}}
+  if(t>=end_){cine=null;thrust=1;if(c.out){P.position.copy(above);st='play'}else end(`LEVEL ${level} SELESAI!`)}}
 
 let audio;function snd(f,d,type='square',v=.04){audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
   o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(30,t+d);g.gain.setValueAtTime(v*data.vol+1e-4,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start();o.stop(t+d)}
@@ -244,7 +258,7 @@ onmousedown=e=>{if(st==='cine'){cine.t=99;return}if(st!=='play'){if(st!=='pause'
 onmouseup=()=>mouse.down=false;oncontextmenu=e=>e.preventDefault();
 const show=t=>{msg.textContent=t;msg.style.display=t?'grid':'none'};
 show('ANNIHILATOR\nKlik atau Enter untuk mulai\nGerak: WASD / panah · Booster: Shift · Bidik: mouse\nTembak: klik kiri / J · Rudal: klik kanan / Spasi\n1-4: ganti senjata · Z: upgrade damage · X: upgrade kecepatan\nE: pocket black hole (500) · Q: gamma ray burst (800)\nF1-F6: setel black hole & neutron star\nP: jeda · F11: layar penuh');
-function start(){[...E,...B,...FX,...U].forEach(o=>S.remove(o.m));if(goal)S.remove(goal);if(home)S.remove(home);goal=null;makeBelt();belt=null;home=makeStation('station_start');home.position.set(0,0,-4);home.rotation.y=Math.PI;S.add(home);planet.position.z=5;hole.visible=star.visible=false;aim.set(0,0,1);vel.set(0,0,0);yaw=roll=0;E=[];B=[];FX=[];U=[];if(P)S.remove(P);P=build('player');P.position.set(0,4,-4);S.add(P);
+function start(){[...E,...B,...FX,...U,...EM].forEach(o=>S.remove(o.m));EM=[];if(goal)S.remove(goal);if(home)S.remove(home);goal=null;makeBelt();belt=null;home=makeStation('station_start');home.position.set(0,0,-4);home.rotation.y=Math.PI;S.add(home);planet.position.z=5;hole.visible=star.visible=false;aim.set(0,0,1);vel.set(0,0,0);yaw=roll=0;E=[];B=[];FX=[];U=[];if(P)S.remove(P);P=build('player');P.position.set(0,4,-4);S.add(P);
   resetGuns();schedule();if(lens)S.remove(lens.m);lens=null;star.userData={};thrust=1;score=0;lives=3;hp=100;power=1;rockets=10;time=0;cool=0;spawnT=1;inv=2;startCine(true,home);P.position.copy(cine.dock);show('')}
 function end(t){st='over';if(score>best)localStorage.best=best=score;show(`${t}\nSkor ${score} · Terbaik ${best}\nKlik atau Enter untuk ulang`)}
 
@@ -257,10 +271,30 @@ function berapi(src){const bawah=new T.Box3().setFromObject(src).min.y,o=new T.G
 const kobar=o=>o.children.filter(m=>m.userData.len).forEach(m=>m.scale.y=m.userData.len*(.75+Math.random()*.5));
 const ATAS=new T.Vector3(0,1,0),hadap=(o,v)=>o.quaternion.setFromUnitVectors(ATAS,v.clone().normalize());
 // item drop: ikon menghadap kamera, animasi dari .glb diputar terus
+const MIRING=35*Math.PI/180;
 function ikon(k){const src=custom['misc/'+{hp:'hp_drop',power:'power_drop',rocket:'missile1_drop'}[k]]||(k==='rocket'&&custom['weaponry/missile1']);if(!src)return null;
   const o=src.clone(),m=new T.Group(),clips=src.animations||[];m.add(o);o.scale.multiplyScalar(k==='rocket'&&!custom['misc/missile1_drop']?3.5:4.8);
-  if(!(k==='rocket'&&!custom['misc/missile1_drop']))m.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),new T.Vector3(0,.77,-.64));
+  // muka ikon (+X) ke kamera, atas ikon (+Y) ke atas layar, lalu dimiringkan acak maksimal 35 derajat: tidak pernah terbalik
+  if(!(k==='rocket'&&!custom['misc/missile1_drop'])){const muka=new T.Vector3(0,.77,-.64),atas=new T.Vector3(0,.64,.77).applyAxisAngle(muka,(Math.random()-.5)*2*MIRING);
+    m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(muka,atas,muka.clone().cross(atas)))}
   let mix=null;if(clips.length){mix=new T.AnimationMixer(o);clips.forEach(c=>mix.clipAction(c).play())}S.add(m);return{m,mix}}
+// missile1 (fighter2): mengejar, lebih lambat dari missile boss, meledak sendiri setelah 5 detik atau saat kena
+let EM=[];
+function missileMusuh(pos,arah){const src=custom['weaponry/missile1'],m=src?berapi(src):new T.Mesh(new T.ConeGeometry(.5,2,8),new T.MeshBasicMaterial({color:0xff5522}));if(src)m.scale.setScalar(2);
+  m.position.copy(pos);const h=Math.atan2(arah.x,arah.z);hadap(m,arah);S.add(m);EM.push({m,h,t:0});snd(300,.4,'sawtooth',.08)}
+function missileMusuhGerak(dt){for(const x of [...EM]){x.t+=dt;const q=x.m.position,ke=P.position.clone().sub(q),beda=Math.atan2(ke.x,ke.z)-x.h;
+    x.h+=Math.max(-1.6*dt,Math.min(1.6*dt,Math.atan2(Math.sin(beda),Math.cos(beda))));const v=new T.Vector3(Math.sin(x.h),0,Math.cos(x.h));q.addScaledVector(v,22*dt);hadap(x.m,v);kobar(x.m);
+    const kena=flat(q,P.position)<2,sapu=waves.some(w=>w.r>flat(w.m.position,q)&&!terhalang(w.m.position,q,!w.burst));
+    if(kena||sapu||x.t>5||hole.visible&&flat(q,hole.position)<CFG.hole){if(kena)hurt(15);boom(q,8);S.remove(x.m);EM.splice(EM.indexOf(x),1)}}}
+// gelombang & petir tidak menembus black hole asli (pocket black hole boleh). Sabuk asteroid juga menghalangi, kecuali GRB
+function terhalang(a,b,sabuk){if(hole.visible){const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz,k=L?((hole.position.x-a.x)*dx+(hole.position.z-a.z)*dz)/L:0;
+    if(k>0&&k<1&&Math.hypot(a.x+dx*k-hole.position.x,a.z+dz*k-hole.position.z)<hole.scale.x*2.5)return true}
+  if(sabuk&&belt&&belt.hp>0&&Math.abs(b.x)<150){const sisi=q=>q.z>belt.z+curve(q.x);return sisi(a)!==sisi(b)}
+  return false}
+// bagian cincin yang terhalang tidak digambar
+function potong(v){const geo=v.m.geometry,asli=geo.userData.asli||(geo.userData.asli=Array.from(geo.index.array)),n=geo.parameters.thetaSegments,o=v.m.position,idx=[];
+  for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2,q=new T.Vector3(o.x+Math.cos(a)*v.r,o.y,o.z-Math.sin(a)*v.r);if(!terhalang(o,q,!v.burst))idx.push(...asli.slice(i*6,i*6+6))}
+  geo.setIndex(idx)}
 function missile(){if(st!=='play'||rockets<1)return;rockets--;bullet(P.position,aim.clone().multiplyScalar(30),false,8,true);snd(300,.4,'sawtooth')}
 function boom(p,n=14){for(let i=0;i<n;i++){const m=box(S,.4,.4,.4,i%2?0xff8822:0xffdd44);m.position.copy(p);FX.push({m,life:.6,vel:new T.Vector3().randomDirection().multiplyScalar(12)})}snd(160,.35,'sawtooth',.08)}
 // api musuh: satu di belakang-tengah, geometri & material dipakai bersama supaya ringan
@@ -268,13 +302,14 @@ const jetGeo=new T.ConeGeometry(1,1,8,1,true);jetGeo.translate(0,.5,0);jetGeo.ro
 const jetMat=new T.MeshBasicMaterial({color:0xff5522,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
 function addJet(m){const b=new T.Box3().setFromObject(m),j=new T.Mesh(jetGeo,jetMat);j.position.set(0,(b.min.y+b.max.y)/2,b.min.z);
   const r=(b.max.x-b.min.x)*.065;j.userData.len=(b.max.z-b.min.z)*.38;j.scale.set(r,r,j.userData.len);m.add(j);return j}
-function spawn(n){const m=build(n),jet=n==='fighter'?addJet(m):null,d=n==='debris',r=Math.random(),pirate=!d&&r<.6,side=Math.random()<.5?-1:1;
+function spawn(n){const m=build(n),fly=n!=='debris',jet=fly?addJet(m):null,d=!fly,r=Math.random(),pirate=!d&&r<.6,side=Math.random()<.5?-1:1;
   if(d)m.position.set((Math.random()-.5)*220,4,170);else if(!pirate)m.position.set((Math.random()-.5)*200,4,170);
   else if(r<.3)m.position.set((Math.random()-.5)*200,4,-80);else m.position.set(150*side,4,Math.random()*120-30);
-  if(d) m.rotation.set(Math.random(),Math.random()*6,Math.random());S.add(m);
-  E.push({jet,m,n,rad:n==='fighter'?2.8:1.8,pirate,side,hp:d?2:3,max:d?2:3,cool:1+Math.random(),t:0})}
+  if(d){m.rotation.set(Math.random(),Math.random()*6,Math.random());m.scale.multiplyScalar(2)}S.add(m);
+  if(n==='fighter2'&&!E.some(e=>e.n===n)&&mode==='campaign'&&time<50)note={t:'MUSUH BARU: Fighter 2, tiap 5 tembakan ada missile pengejar',until:time+5};
+  const hp=d?2:n==='fighter2'?8:3;E.push({jet,m,n,rad:d?3.6:n==='fighter2'?3.4:2.8,pirate,side,hp,max:hp,cool:1+Math.random(),t:0,tembak:0})}
 function hurt(d,fatal){if(inv>0)return;if(bag.nma&&!fatal){bag.nma=0;inv=3;snd(600,.5,'sine',.1);return}hp-=d*(1-.1*bag.armor);snd(90,.2,'square',.1);if(hp<=0){boom(P.position,30);lives--;hp=100;W.forEach(w=>w.p=w.base);inv=2.5;if(!lives)end('GAME OVER')}}
-function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:100;
+function kill(e){boom(e.m.position,e.n==='boss'?80:14);S.remove(e.m);E.splice(E.indexOf(e),1);score+=e.n==='debris'?20:e.n==='fighter2'?200:100;
   if(Math.random()<.2){const k=['hp','power','rocket'][Math.random()*3|0],d=ikon(k),m=d?d.m:box(S,1,1,1,{hp:0x33dd55,power:0xffcc00,rocket:0x33aaff}[k]);m.position.set(e.m.position.x,4,e.m.position.z);U.push({m,k,mix:d&&d.mix})}}
 
 function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
@@ -293,12 +328,13 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(h&&(keys.ShiftLeft||keys.ShiftRight)){p.addScaledVector(aim,Math.min(30*dt,Math.max(0,flat(h,p)-2)));p.x=T.MathUtils.clamp(p.x,-105,105);p.z=T.MathUtils.clamp(p.z,-45,110);if(belt&&belt.hp>0)p.z=Math.min(p.z,belt.z+curve(p.x)-4)}P.visible=inv<0||Math.floor(inv*12)%2===0;
   guns(dt);
   // 0-30 dt: debris, 30+: musuh, 70: sabuk asteroid
-  if(mode==='campaign'&&!belt&&time>70){belt={z:175,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
+  if(mode==='campaign'&&level===1&&!belt&&time>70){belt={z:175,hp:300,max:300};rocks.forEach(r=>{r.visible=true;r.count=r.instanceMatrix.count})}
   while(queue.length&&queue[0].t<=time)spawn(queue.shift().k);
   let speed=8;
   if(belt&&belt.hp>0){speed=1.5;belt.z-=(mode==='survival'?4:belt.z>90?30:.8)*dt;const front=belt.z+curve(p.x)-4;p.z=Math.min(p.z,front);
     if(front<-40){hurt(100);inv=Math.max(inv,2.5);belt.z=90}}
   if(belt&&belt.hp<=0&&!goal){belt.done=(belt.done||0)+dt;if(belt.done>12&&!queue.length&&time>92){goal=makeStation('station_end');goal.position.set(0,0,170);goal.rotation.y=Math.PI;S.add(goal)}}
+  if(mode==='campaign'&&level===2&&!goal&&time>105&&!queue.length&&!E.length){goal=makeStation('station_end');goal.position.set(0,0,170);goal.rotation.y=Math.PI;S.add(goal)}
   rocks.forEach(r=>{if(belt)r.position.z=belt.z});
   const fight=belt&&belt.hp>0;
   // neutron star: lewat di 35 dt, lalu berpatroli saat sabuk
@@ -320,17 +356,18 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
   if(hole.visible){const d=flat(p,hole.position);if(d<range&&d>.01){const f=CFG.pull*(1-d/range)*dt/d;p.x+=(hole.position.x-p.x)*f;p.z+=(hole.position.z-p.z)*f}
     if(d<CFG.hole){inv=0;hp=0;hurt(0,true);p.set(0,4,-8)}}
   if(star.visible){const d=flat(p,star.position),min=CFG.star+1;if(d<min){hurt(15);p.x=star.position.x+(p.x-star.position.x)*min/(d||1);p.z=star.position.z+(p.z-star.position.z)*min/(d||1)}}
-  if(goal){goal.position.z=Math.max(8,goal.position.z-8*dt);if(goal.position.z<=8&&flat(p,dockPos(goal))<9){[...E,...B,...U].forEach(o=>S.remove(o.m));E=[];B=[];U=[];hole.visible=star.visible=false;if(lens){S.remove(lens.m);lens=null}startCine(false,goal)}}
+  if(goal){goal.position.z=Math.max(8,goal.position.z-8*dt);if(goal.position.z<=8&&flat(p,dockPos(goal))<9){[...E,...B,...U,...EM].forEach(o=>S.remove(o.m));E=[];B=[];U=[];EM=[];hole.visible=star.visible=false;if(lens){S.remove(lens.m);lens=null}startCine(false,goal)}}
   home.position.z-=speed*dt;planet.position.z-=speed*.08*dt;hole.position.z-=speed*.12*dt;hole.rotation.y+=dt;
   for(const [l,v] of layers){l.position.z-=v*speed/8*dt;if(l.position.z<-200)l.position.z=0}
-  for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n==='fighter';e.slowT-=dt;const k=e.slowT>0?1-e.slow:1;if(e.frost&&!(e.slowT>0)){e.frost.forEach(c=>c.parent&&c.parent.remove(c));e.frost=null}
+  for(const e of [...E]){if(e.jet)e.jet.scale.z=e.jet.userData.len*(.85+Math.random()*.3);const q=e.m.position,fly=e.n.startsWith('fighter');e.slowT-=dt;const k=e.slowT>0?1-e.slow:1;if(e.frost&&!(e.slowT>0)){e.frost.forEach(c=>c.parent&&c.parent.remove(c));e.frost=null}
     if(e.n==='boss')continue;e.t+=dt*k;e.cool-=dt*k;
     if(fly){const to=p.clone().sub(q).setY(0),far=to.length();to.normalize();const keep=e.pirate?12:30,go=far>keep?(e.pirate?17:12):far<keep-5?-8:0;
       q.addScaledVector(to,go*dt*k);q.x+=to.z*e.side*6*dt*k;q.z-=to.x*e.side*6*dt*k;e.m.rotation.y=Math.atan2(to.x,to.z)}else{q.z-=speed*.7*dt*k;e.m.rotation.x+=dt*.5*k;e.m.rotation.y+=dt*.3*k}
     const d=p.clone().sub(q);
-    if(fly&&e.cool<=0&&d.length()<70){e.cool=2;bullet(q,d.clone().setLength(16),true,10)}
+    if(fly&&e.cool<=0&&d.length()<70){e.cool=2;if(e.n==='fighter2'&&++e.tembak%5===0)missileMusuh(q,d);else bullet(q,d.clone().setLength(16),true,10)}
     if(d.length()<e.rad+.4){hurt(fly?30:12);kill(e);continue}
     if(!fly&&q.z<-90){S.remove(e.m);E.splice(E.indexOf(e),1)}}
+  missileMusuhGerak(dt);
   for(const b of [...B]){b.life-=dt;const q=b.m.position;
     if(b.home&&E.length&&!(belt&&belt.hp>0)){const t=E.reduce((a,c)=>q.distanceTo(c.m.position)<q.distanceTo(a.m.position)?c:a);b.vel.lerp(t.m.position.clone().sub(q).setLength(35),dt*5)}
     if(hole.visible){const d=flat(q,hole.position);if(d<range&&d>.01){const f=CFG.pull*8*(1-d/range)*dt/d;b.vel.x+=(hole.position.x-q.x)*f;b.vel.z+=(hole.position.z-q.z)*f}}
@@ -349,4 +386,4 @@ function update(dt){time+=dt;inv-=dt;cool-=dt;spawnT-=dt;
 }
 let last=0;R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const o of [P,...E.map(e=>e.m)]){const r=o&&o.getObjectByName('rotor_main');if(r)r.rotation.y+=25*dt;const t=o&&o.getObjectByName('rotor_tail');if(t)t.rotation.x+=30*dt}
-  if(st==='play')update(dt);else if(st==='cine')playCine(dt);bars();flames();for(const o of [home,goal])for(const m of o?.userData.jets||[])m.scale.y=m.userData.len*(.85+Math.random()*.3);R.render(S,C);window.beat&&beat()});
+  if(st==='play')update(dt);else if(st==='cine')playCine(dt);bars();flames();baju();for(const o of [home,goal])for(const m of o?.userData.jets||[])m.scale.y=m.userData.len*(.85+Math.random()*.3);R.render(S,C);window.beat&&beat()});

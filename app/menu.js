@@ -12,8 +12,9 @@ function menu(title,items){msg.innerHTML='';msg.style.display='grid';if(st!=='ma
   for(const [t,f,img] of items){const b=document.createElement('button');if(img){const i=new Image();i.src=img;i.width=110;i.style.verticalAlign='middle';b.append(i)}b.append(t);b.disabled=!f;b.onclick=f;msg.append(b)}}
 const latest=()=>[...data.slots].sort((a,b)=>b.ts-a.ts);
 function main(){shop.off();st='menu';waiting=null;const l=latest();menu('ANNIHILATOR',[...(l.length?[['Continue',()=>resume(l[0])]]:[]),['New Game',modes],['Load Game',loads],['Options',options],['Keybind',binds],['High Scores',scores],['Exit',()=>close()]])}
-function modes(){menu(`NEW GAME\nPOINT Accumulated: ${data.bank}`,[['Campaign',()=>start('campaign')],['Survival Endless',()=>start('survival')],['Kembali',main]])}
-function loads(){const img='player.png';menu('LOAD GAME'+(data.slots.length?'':'\nBelum ada'),[...latest().map(v=>[` ${v.mode==='survival'?'Survival':'Campaign'} · POINT ${v.score} · Black hole ×${v.bag?.lens||0} · GRB ×${v.bag?.grb||0} · NMA ×${v.bag?.nma||0} · Armor Lv${v.bag?.armor||0}`,()=>resume(v),img]),['Kembali',main]])}
+function modes(){menu(`NEW GAME\nPOINT Accumulated: ${data.bank}`,[['Campaign',levels],['Survival Endless',()=>start('survival')],['Kembali',main]])}
+function levels(){menu('CAMPAIGN\nPilih level',[['Level 1 · Sabuk Asteroid',()=>start('campaign',1)],['Level 2 · Armada Fighter',()=>start('campaign',2)],['Kembali',modes]])}
+function loads(){const img='player.png';menu('LOAD GAME'+(data.slots.length?'':'\nBelum ada'),[...latest().map(v=>[` ${v.mode==='survival'?'Survival':'Campaign Lv'+(v.level||1)} · POINT ${v.score} · Black hole ×${v.bag?.lens||0} · GRB ×${v.bag?.grb||0} · NMA ×${v.bag?.nma||0} · Armor Lv${v.bag?.armor||0}`,()=>resume(v),img]),['Kembali',main]])}
 // toko: (+)/(-) mengisi keranjang, baru terbeli saat Konfirmasi
 let tab='items',cart={};
 const HARGA_SENJATA=[0,1000,5000,10000,15000,20000,25000];
@@ -45,11 +46,11 @@ function options(){menu('OPTIONS',[[`Volume ${Math.round(data.vol*100)}%`,()=>{d
 function binds(){menu('KEYBIND (klik, lalu tekan tombol; Esc batal)',[...Object.keys(ACT).map(a=>[`${ACT[a]}: ${waiting===a?'...':key(a)}`,()=>{waiting=a;binds()}]),['Reset',()=>{data.bind={};persist();binds()}],['Kembali',main]])}
 function scores(){menu('HIGH SCORES\n'+(data.scores.map((x,i)=>`${i+1}. ${x.s}  (${x.d})`).join('\n')||'Belum ada'),[['Kembali',main]])}
 // survival hanya tersimpan di space market
-function checkpoint(){if(mode==='survival'?st!=='market':!['play','pause'].includes(st))return;const v={id:slot,ts:Date.now(),mode,score,lives,hp,power,rockets,time,bag:{...bag},nextShop,belt:belt&&{z:belt.z,hp:belt.hp,max:belt.max},W:W.map(w=>[w.ud,w.ur,w.p,w.base,w.own])};
+function checkpoint(){if(mode==='survival'?st!=='market':!['play','pause'].includes(st))return;const v={id:slot,ts:Date.now(),mode,level,score,lives,hp,power,rockets,time,bag:{...bag},nextShop,belt:belt&&{z:belt.z,hp:belt.hp,max:belt.max},W:W.map(w=>[w.ud,w.ur,w.p,w.base,w.own])};
   data.slots=[...data.slots.filter(x=>x.id!==slot),v];persist()}
 const newGame=start;
-start=(m=mode)=>{mode=m;slot=Date.now();bag={lens:0,grb:0,nma:0,armor:0};nextShop=0;newGame()};
-function resume(v){mode=v.mode;newGame();slot=v.id;({score,lives,hp,power,rockets,time,belt}=v);bag={lens:0,grb:0,nma:0,armor:0,...v.bag};nextShop=v.nextShop||0;v.W.forEach(([ud,ur,p=v.power||1,base=1,own=i===0],i)=>Object.assign(W[i],{ud,ur,p,base,own}));
+start=(m=mode,lv=level)=>{mode=m;level=lv;slot=Date.now();bag={lens:0,grb:0,nma:0,armor:0};nextShop=0;newGame()};
+function resume(v){mode=v.mode;level=v.level||1;newGame();slot=v.id;({score,lives,hp,power,rockets,time,belt}=v);bag={lens:0,grb:0,nma:0,armor:0,...v.bag};nextShop=v.nextShop||0;v.W.forEach(([ud,ur,p=v.power||1,base=1,own=i===0],i)=>Object.assign(W[i],{ud,ur,p,base,own}));
   queue=queue.filter(q=>q.t>time);if(belt)rocks.forEach(r=>r.visible=belt.hp>0);if(mode==='survival')shop.resume()}
 end=t=>{st='over';const got=Math.floor(score/10);data.bank+=got;data.slots=data.slots.filter(x=>x.id!==slot);
   data.scores=[...data.scores,{s:score,d:new Date().toLocaleDateString('id-ID')}].sort((a,b)=>b.s-a.s).slice(0,10);best=data.scores[0].s;persist();
